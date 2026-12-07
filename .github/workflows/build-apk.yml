@@ -41,6 +41,7 @@ jobs:
       - name: Add Android platform
         run: |
           rm -rf android
+          npm install @capacitor/android@^8.0.0
           npx cap add android
 
       - name: Restore custom AndroidManifest and MainActivity
