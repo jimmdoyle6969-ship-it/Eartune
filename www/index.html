@@ -31,6 +31,28 @@
     #audiogramSvg { width: 100%; height: auto; display: block; }
     button, select, input[type="text"] { min-height: 36px; }
     .tab-btn { min-height: 38px; }
+    /* Plain-CSS safety net: the app must not depend on the Tailwind CDN
+       for hiding sections or showing which tab is active. In the
+       Capacitor web view the CDN classes can fail to apply, which left
+       all three sections visible on one long scrolling page (Dec 7 test).
+       These rules work with no CDN at all. */
+    .hidden { display: none !important; }
+    .tab-btn {
+      min-height: 52px;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 10px 6px;
+      color: #94a3b8;
+      background: transparent;
+      border: 2px solid transparent;
+    }
+    .tab-btn.tab-active {
+      background: #38bdf8;
+      color: #020617;
+      border-color: #38bdf8;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+    }
     @keyframes pulse-ring {
       0% { transform: scale(0.95); opacity: 0.7; }
       70% { transform: scale(1.15); opacity: 0; }
@@ -65,7 +87,7 @@
   <!-- Navigation Tabs -->
   <nav class="max-w-xl mx-auto px-4 pt-3" aria-label="Main">
     <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
-      <button onclick="switchTab('assist')" id="tab-assist" class="tab-btn py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 shadow transition">Live Assist</button>
+      <button onclick="switchTab('assist')" id="tab-assist" class="tab-btn tab-active py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 shadow transition">Live Assist</button>
       <button onclick="switchTab('test')" id="tab-test" class="tab-btn py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">Hearing Test</button>
       <button onclick="switchTab('profiles')" id="tab-profiles" class="tab-btn py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">Audiogram &amp; EQ</button>
     </div>
@@ -426,10 +448,16 @@
 
   function switchTab(tab) {
     ['assist', 'test', 'profiles'].forEach(function(t) {
-      document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+      var view = document.getElementById('view-' + t);
+      /* Set display directly as well as the class: the class alone
+         depends on the Tailwind CDN, and when that fails every
+         section stays visible on one long page. */
+      view.style.display = (t === tab) ? '' : 'none';
+      view.classList.toggle('hidden', t !== tab);
       var btn = document.getElementById('tab-' + t);
+      btn.classList.toggle('tab-active', t === tab);
       if (t === tab) {
-        btn.className = 'tab-btn py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 shadow transition';
+        btn.className = 'tab-btn tab-active py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 shadow transition';
       } else {
         btn.className = 'tab-btn py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
       }
@@ -1019,6 +1047,10 @@
     renderSavedProfiles();
     updateDSPParameters();
   }
+
+  /* Force the correct starting tab on load, so the test/audiogram
+     sections are hidden even if the Tailwind CDN never applies. */
+  switchTab('assist');
 </script>
 </body>
 </html>
