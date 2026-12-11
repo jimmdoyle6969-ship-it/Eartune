@@ -92,7 +92,6 @@
     .mt-1 { margin-top: 0.25rem; }
     .mt-2 { margin-top: 0.5rem; }
     .mb-1 { margin-bottom: 0.25rem; }
-    .mb-1\.5 { margin-bottom: 0.375rem; }
     .my-2 { margin-top: 0.5rem; margin-bottom: 0.5rem; }
     .space-y-1 > * + * { margin-top: 0.25rem; }
     .space-y-2 > * + * { margin-top: 0.5rem; }
@@ -117,7 +116,6 @@
     .border-t { border-top-width: 1px; border-top-style: solid; }
     .border-slate-800 { border-color: #1e293b; }
     .border-slate-800\/80 { border-color: rgba(30, 41, 59, 0.8); }
-    .border-slate-800\/60 { border-color: rgba(30, 41, 59, 0.6); }
     .border-slate-700 { border-color: #334155; }
     .border-slate-600 { border-color: #475569; }
     .border-rose-500\/40 { border-color: rgba(244, 63, 94, 0.4); }
@@ -126,6 +124,7 @@
     .border-sky-500\/40 { border-color: rgba(14, 165, 233, 0.4); }
     .border-sky-400 { border-color: #38bdf8; }
     .border-amber-500\/30 { border-color: rgba(245, 158, 11, 0.3); }
+    .border-amber-500\/40 { border-color: rgba(245, 158, 11, 0.4); }
     .bg-gradient-to-br { background-image: linear-gradient(to bottom right, #0ea5e9, #4f46e5); }
     .bg-gradient-to-r { background-image: linear-gradient(to right, #0ea5e9, #4f46e5); }
     .bg-rose-500\/15 { background-color: rgba(244, 63, 94, 0.15); }
@@ -239,7 +238,7 @@
       </div>
       <div>
         <h1 class="text-base font-bold tracking-tight text-white leading-none">Ear<span class="text-sky-400">Tune</span></h1>
-        <p class="text-[11px] text-slate-400 mt-0.5">Audiometric PSAP &amp; EQ Engine</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Clean-Gain PSAP &amp; EQ Engine</p>
       </div>
     </div>
     <button id="panicMuteBtn" onclick="togglePanicMute()" class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-semibold transition">
@@ -261,10 +260,11 @@
     <section id="view-assist" class="space-y-4">
       <div id="micErrorBanner" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs leading-relaxed text-rose-200" role="alert"></div>
 
+      <!-- Output Hardware Mode -->
       <div class="glass rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-3 flex-wrap">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Output Hardware Mode</span>
-          <span id="latencyBadge" class="text-[11px] mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Low Latency (&lt;15ms)</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Headphone Connection</span>
+          <span id="latencyBadge" class="text-[11px] mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Wired • Cleanest Audio</span>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <button id="modeWiredBtn" onclick="setHardwareMode('wired')" class="py-2.5 px-3 rounded-xl border border-sky-500 bg-sky-500/15 text-sky-300 text-xs font-semibold flex items-center justify-center gap-2 transition">
@@ -274,12 +274,13 @@
             <span aria-hidden="true">📶</span> Bluetooth Headset
           </button>
         </div>
-        <p id="hardwareHint" class="text-[11px] text-slate-400 leading-relaxed">Best for real-time face-to-face conversation with zero echo.</p>
+        <p id="hardwareHint" class="text-[11px] text-slate-400 leading-relaxed">Wired earbuds deliver uncompressed sound and lowest delay for high-gain profiles.</p>
       </div>
 
+      <!-- Main Power Button & Live Visualizer -->
       <div class="glass rounded-2xl p-5 text-center space-y-4 relative overflow-hidden">
         <div class="flex items-center justify-between text-xs text-slate-400 gap-3 flex-wrap">
-          <span>Active Profile: <strong id="activeProfileLabel" class="text-sky-400">Default Flat</strong></span>
+          <span>Active Profile: <strong id="activeProfileLabel" class="text-sky-400">Dottie Clinical Audiogram</strong></span>
           <span id="audioStatusText" class="mono text-slate-500">STANDBY</span>
         </div>
 
@@ -298,69 +299,59 @@
         <div class="text-left">
           <label for="micSelect" class="block text-[11px] font-medium text-slate-400 mb-1">Microphone Input Source</label>
           <select id="micSelect" onchange="restartIfRunning()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200">
-            <option value="">Default Device Microphone</option>
+            <option value="">Phone Built-in Microphone (Recommended)</option>
           </select>
-          <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">Live Assist needs microphone permission. Use wired headphones for the lowest delay and to avoid feedback.</p>
+          <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">Keep the phone's built-in mic uncovered and set near the speaker or TV so Bluetooth stays in HD Stereo mode.</p>
         </div>
       </div>
 
+      <!-- Simplified 3-Control DSP Panel -->
       <div class="glass rounded-2xl p-4 space-y-4">
         <div class="flex items-center justify-between gap-3 flex-wrap">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Live DSP Controls</h2>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Simple Sound Controls</h2>
           <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer py-1">
             <input type="checkbox" id="applyAudiogramChk" checked onchange="updateDSPParameters()" class="rounded bg-slate-800 border-slate-600 w-4 h-4" />
             <span>Apply Hearing Profile</span>
           </label>
         </div>
 
-        <!-- Environment Presets -->
-        <div>
-          <span class="block text-[11px] font-medium text-slate-400 mb-1.5">Environment Presets</span>
-          <div class="grid grid-cols-3 gap-1.5">
-            <button id="preset-quiet" onclick="applyEnvironmentPreset('quiet')" class="py-2 px-2 rounded-xl border border-sky-500 bg-sky-500/15 text-sky-300 text-xs font-semibold transition">Quiet Room</button>
-            <button id="preset-speech" onclick="applyEnvironmentPreset('speech')" class="py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 text-slate-400 text-xs font-semibold transition">TV / Speech</button>
-            <button id="preset-outdoors" onclick="applyEnvironmentPreset('outdoors')" class="py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 text-slate-400 text-xs font-semibold transition">Noisy Outdoors</button>
-          </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="envQuietBtn" onclick="applyEnvironmentPreset('quiet')" class="py-2 px-2 rounded-xl border border-sky-500 bg-sky-500/15 text-sky-300 text-xs font-semibold transition">Quiet Room</button>
+          <button id="envTvBtn" onclick="applyEnvironmentPreset('tv')" class="py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 text-slate-300 text-xs font-semibold transition">TV / Speech</button>
+          <button id="envNoisyBtn" onclick="applyEnvironmentPreset('noisy')" class="py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 text-slate-300 text-xs font-semibold transition">Noisy Room</button>
         </div>
 
         <div>
           <div class="flex justify-between text-xs mb-1">
-            <span class="text-slate-300 font-medium">Master Amplification</span>
-            <span id="masterGainVal" class="mono text-sky-400 font-bold">+6 dB</span>
+            <span class="text-slate-300 font-medium">1. Volume Boost (Anti-Clip Protected)</span>
+            <span id="masterGainVal" class="mono text-sky-400 font-bold">+4 dB</span>
           </div>
-          <input type="range" id="masterGainSlider" min="0" max="36" step="1" value="6" oninput="updateDSPParameters()" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" aria-label="Master Amplification" />
+          <input type="range" id="masterGainSlider" min="-6" max="30" step="1" value="4" oninput="updateDSPParameters()" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" aria-label="Volume Boost" />
         </div>
 
         <div>
           <div class="flex justify-between text-xs mb-1">
-            <span class="text-slate-300 font-medium">Speech Consonant Clarity (2–4 kHz)</span>
-            <span id="clarityVal" class="mono text-sky-400 font-bold">+4 dB</span>
+            <span class="text-slate-300 font-medium">2. Voice Crispness (Consonants)</span>
+            <span id="clarityVal" class="mono text-sky-400 font-bold">+2 dB</span>
           </div>
-          <input type="range" id="claritySlider" min="0" max="18" step="1" value="4" oninput="updateDSPParameters()" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" aria-label="Speech Consonant Clarity" />
+          <input type="range" id="claritySlider" min="0" max="10" step="1" value="2" oninput="updateDSPParameters()" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" aria-label="Voice Crispness" />
         </div>
 
         <div>
           <div class="flex justify-between text-xs mb-1">
-            <span class="text-slate-300 font-medium">Low-Frequency Rumble Cut</span>
-            <span id="rumbleVal" class="mono text-sky-400 font-bold">150 Hz</span>
+            <span class="text-slate-300 font-medium">3. Hiss &amp; Room Rumble Filter</span>
+            <span id="filterStrengthVal" class="mono text-sky-400 font-bold">Balanced</span>
           </div>
-          <input type="range" id="rumbleSlider" min="60" max="400" step="10" value="150" oninput="updateDSPParameters()" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" aria-label="Low-Frequency Rumble Cut" />
+          <input type="range" id="filterStrengthSlider" min="0" max="100" step="10" value="50" oninput="updateDSPParameters()" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" aria-label="Hiss and Room Rumble Filter" />
+          <p class="text-[11px] text-slate-400 mt-1">Trims mic hiss &amp; background hum cleanly without choppy voice gating.</p>
         </div>
 
-        <div class="pt-1 border-t border-slate-800/80 flex items-center justify-between gap-3">
+        <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-medium text-slate-200">Sudden Loudness Protection (WDRC)</p>
-            <p class="text-[11px] text-slate-400">Compresses loud clatter while boosting soft speech</p>
+            <p class="text-xs font-medium text-slate-200">Anti-Squeal Feedback Guard</p>
+            <p class="text-[11px] text-slate-400">Turn on only if earbuds whistle at high volume</p>
           </div>
-          <input type="checkbox" id="limiterChk" checked onchange="updateDSPParameters()" class="w-5 h-5 shrink-0 rounded bg-slate-800 border-slate-600" aria-label="Sudden Loudness Protection" />
-        </div>
-
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <p class="text-xs font-medium text-slate-200">Anti-Squeal Feedback Notch (3.2 kHz)</p>
-            <p class="text-[11px] text-slate-400">Suppresses acoustic feedback loops at high gain</p>
-          </div>
-          <input type="checkbox" id="notchChk" checked onchange="updateDSPParameters()" class="w-5 h-5 shrink-0 rounded bg-slate-800 border-slate-600" aria-label="Anti-Squeal Feedback Notch" />
+          <input type="checkbox" id="notchChk" onchange="updateDSPParameters()" class="w-5 h-5 shrink-0 rounded bg-slate-800 border-slate-600" aria-label="Anti-Squeal Feedback Guard" />
         </div>
       </div>
     </section>
@@ -370,9 +361,9 @@
       <div id="testSetupCard" class="glass rounded-2xl p-5 space-y-4">
         <div class="space-y-1">
           <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Step 1 — Headphone Calibration</span>
-          <h2 class="text-lg font-bold text-white">Pure-Tone Audiometry Test (Up to 110 dB HL)</h2>
+          <h2 class="text-lg font-bold text-white">Pure-Tone Audiometry Test</h2>
           <p class="text-xs text-slate-300 leading-relaxed">
-            Find a quiet room and put on the headphones you plan to use. Tap <strong>Play Reference Tone</strong> and set your phone's volume buttons until the 1,000 Hz beep is soft and comfortable—then do not touch your volume buttons during the test.
+            Find a quiet room and put on the headphones you plan to use. Tap <strong>Play Reference Tone</strong> and set your phone's volume buttons until the 1,000 Hz beep is comfortable—then leave the volume buttons alone during the test (up to 110 dB HL; skip any tone you still cannot hear at max).
           </p>
         </div>
 
@@ -405,14 +396,15 @@
           <div id="tonePulseDot" class="w-4 h-4 rounded-full bg-sky-400 opacity-30 transition-opacity duration-150"></div>
         </div>
 
-        <p class="text-xs text-slate-300">Listen closely. Tap the button below the moment you hear the faint pulsing tone.</p>
+        <p id="testInstructionText" class="text-xs text-slate-300">Listen closely. Tap <strong>I HEAR IT</strong> the moment you hear the pulsing tone, or tap <strong>Can't Hear / Skip</strong> if it reaches 110 dB and you still cannot hear it.</p>
 
         <div class="grid grid-cols-1 gap-2.5 pt-1">
           <button onclick="recordHeardTone()" class="w-full py-4 rounded-2xl bg-emerald-500 text-slate-950 font-extrabold text-base shadow-lg shadow-emerald-500/20 transition">I HEAR IT</button>
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="boostTestStep()" class="py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300">Still Can't Hear (+10 dB)</button>
-            <button onclick="abortTest()" class="py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-rose-400">Cancel Test</button>
+            <button id="boostStepBtn" onclick="boostTestStep()" class="py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300">Louder (+10 dB)</button>
+            <button onclick="skipUnheardTone()" class="py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs font-semibold text-amber-300">Can't Hear / Skip (NR)</button>
           </div>
+          <button onclick="abortTest()" class="py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-rose-400">Cancel Test</button>
         </div>
       </div>
 
@@ -421,9 +413,9 @@
           <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
           <h3 class="text-base font-bold text-white">Hearing Profile Generated</h3>
         </div>
-        <p class="text-xs text-slate-300 leading-relaxed">Your Left and Right ear frequency thresholds have been mapped to a Half-Gain compensation curve. Save this profile below to activate it in Live Assist.</p>
+        <p class="text-xs text-slate-300 leading-relaxed">Your Left and Right ear thresholds (including any skipped NR bands) have been mapped to a clean compensation curve. Save this profile below to activate it in Live Assist.</p>
         <div class="flex gap-2 flex-wrap">
-          <input type="text" id="newProfileName" placeholder="Profile name (e.g. Wired Earbuds)" class="flex-1 min-w-[180px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <input type="text" id="newProfileName" placeholder="Profile name (e.g. Dottie Bluetooth)" class="flex-1 min-w-[180px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
           <button onclick="saveCurrentTestProfile()" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs">Save &amp; Apply</button>
         </div>
       </div>
@@ -434,8 +426,8 @@
       <div class="glass rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h2 class="text-sm font-bold text-white">Your Audiogram (0–110 dB HL)</h2>
-            <p class="text-[11px] text-slate-400">Hearing threshold (dB HL) across frequencies</p>
+            <h2 class="text-sm font-bold text-white">Your Audiogram (Up to 110 dB HL)</h2>
+            <p class="text-[11px] text-slate-400">Hearing threshold (dB HL) across frequencies • ↓ = NR (&gt;110 dB)</p>
           </div>
           <div class="flex items-center gap-3 text-[11px] font-semibold">
             <span class="flex items-center gap-1 text-sky-400"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span> Left</span>
@@ -444,7 +436,7 @@
         </div>
 
         <div class="bg-slate-950/90 rounded-xl p-2 border border-slate-800">
-          <svg id="audiogramSvg" viewBox="0 0 360 210" class="w-full h-auto" role="img" aria-label="Audiogram chart"></svg>
+          <svg id="audiogramSvg" viewBox="0 0 360 225" class="w-full h-auto" role="img" aria-label="Audiogram chart"></svg>
         </div>
 
         <div>
@@ -466,29 +458,26 @@
       <div class="glass rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-3 flex-wrap">
           <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Saved Hearing Profiles</h3>
-          <button onclick="loadSampleMildLoss()" class="text-[11px] text-sky-400 py-1" style="background:none;border:none;">Load Demo High-Freq Loss</button>
-        </div>
-        <div id="savedProfilesList" class="space-y-2"></div>
-
-        <!-- JSON Export / Import Bar -->
-        <div class="pt-2 border-t border-slate-800/80 space-y-2">
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="exportProfilesJson()" class="py-2 px-3 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-sky-300 transition">Export JSON</button>
-            <button onclick="toggleImportJsonBox()" class="py-2 px-3 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition">Import JSON</button>
+          <div class="flex items-center gap-2">
+            <button onclick="exportProfilesJson()" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-semibold text-sky-300">Export JSON</button>
+            <button onclick="toggleImportBox()" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-semibold text-emerald-300">Import JSON</button>
           </div>
-          <div id="jsonStatusBanner" class="hidden rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-[11px] text-emerald-300"></div>
-          <div id="jsonImportBox" class="hidden space-y-2 p-3 rounded-xl bg-slate-900 border border-slate-800">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-semibold text-slate-300">Choose .json file or paste JSON below:</span>
-              <button onclick="document.getElementById('importJsonFile').click()" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-semibold text-sky-300">Browse File</button>
-              <input type="file" id="importJsonFile" accept=".json,application/json" onchange="handleJsonFileUpload(event)" class="hidden" />
+        </div>
+
+        <div id="jsonTransferBox" class="hidden p-3 rounded-xl bg-slate-950/90 border border-slate-700 space-y-2">
+          <p id="jsonTransferHint" class="text-[11px] text-slate-300">Paste profile JSON below or pick a .json file:</p>
+          <textarea id="jsonTransferText" rows="4" placeholder='{"name":"Custom","left":[75,65,80,80,90,105],"right":[90,75,65,80,100,105]}' class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-[11px] mono text-slate-200"></textarea>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <input type="file" id="jsonFileInput" accept=".json,application/json" onchange="handleJsonFileUpload(event)" class="text-[11px] text-slate-400" />
+            <div class="flex gap-2">
+              <button onclick="copyJsonToClipboard()" class="px-3 py-1 rounded-lg bg-slate-800 text-xs text-slate-200">Copy</button>
+              <button onclick="importProfilesFromText()" class="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs">Load Profile(s)</button>
             </div>
-            <textarea id="importJsonTextarea" rows="3" placeholder='{"name":"My Profile","left":[10,15,25,40,65,80],"right":[10,15,30,45,70,85]}' class="w-full bg-slate-950/90 border border-slate-700 rounded-xl p-2 text-[11px] mono text-slate-200"></textarea>
-            <button onclick="importProfilesFromText()" class="w-full py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs">Load Profile(s)</button>
           </div>
         </div>
 
-        <p class="text-[11px] text-slate-500 leading-relaxed">Profiles are saved locally on this device and can be backed up via JSON.</p>
+        <div id="savedProfilesList" class="space-y-2"></div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">Profiles are saved locally on this device and can be exported to JSON anytime.</p>
       </div>
 
       <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
@@ -502,23 +491,17 @@
   var FREQUENCIES = [250, 500, 1000, 2000, 4000, 8000];
   var FREQ_LABELS = ['250Hz', '500Hz', '1kHz', '2kHz', '4kHz', '8kHz'];
   var MAX_DB_HL = 110;
+  var NR_THRESHOLD = 115; // 115 represents "No Response (>110 dB HL)"
   var hardwareMode = 'wired';
   var isEngineRunning = false;
   var isPanicMuted = false;
-  var isApplyingPreset = false;
+  var cachedBuiltInMicId = '';
 
-  var ENVIRONMENT_PRESETS = {
-    quiet:    { master: 6,  clarity: 3,  rumble: 100, limiter: true, notch: true },
-    speech:   { master: 12, clarity: 9,  rumble: 180, limiter: true, notch: true },
-    outdoors: { master: 10, clarity: 11, rumble: 320, limiter: true, notch: true }
-  };
-
-  var currentProfile = {
-    id: 'default',
-    name: 'Default Flat',
-    left: [10, 10, 10, 10, 10, 10],
-    right: [10, 10, 10, 10, 10, 10]
-  };
+  var DEFAULT_PROFILES = [
+    { id: 'dottie_clinical', name: 'Dottie Clinical Audiogram', left: [75,65,80,80,90,105], right: [90,75,65,80,100,105] },
+    { id: 'default', name: 'Default Flat', left: [10,10,10,10,10,10], right: [10,10,10,10,10,10] },
+    { id: 'speech_boost', name: 'Crisp Speech (Mild High-Freq)', left: [10,10,15,25,40,45], right: [10,10,15,30,45,50] }
+  ];
 
   function loadStoredProfiles() {
     try {
@@ -535,15 +518,24 @@
     try { localStorage.setItem('eartune_profiles', JSON.stringify(savedProfiles)); } catch (e) {}
   }
 
-  var savedProfiles = loadStoredProfiles() || [
-    { id: 'default', name: 'Default Flat', left: [10,10,10,10,10,10], right: [10,10,10,10,10,10] },
-    { id: 'speech_boost', name: 'Crisp Speech (Mild High-Freq)', left: [10,10,15,25,40,45], right: [10,10,15,30,45,50] }
-  ];
+  var savedProfiles = loadStoredProfiles() || DEFAULT_PROFILES.slice();
+  if (!savedProfiles.some(function(p) { return p.id === 'dottie_clinical'; })) {
+    savedProfiles.unshift(DEFAULT_PROFILES[0]);
+    persistProfiles();
+  }
+
+  var currentProfile = {
+    id: savedProfiles[0].id,
+    name: savedProfiles[0].name,
+    left: savedProfiles[0].left.slice(),
+    right: savedProfiles[0].right.slice()
+  };
 
   var audioCtx = null, micStream = null, sourceNode = null;
-  var highPassNode = null, notchNode = null, mergerNode = null;
+  var highPassNode = null, lowPassNode = null, notchNode = null, mergerNode = null;
   var leftFilters = [], rightFilters = [], clarityFilter = null;
-  var compressorNode = null, masterGainNode = null, analyserNode = null, animFrameId = null;
+  var preAmpGainNode = null, wdrcCompressor = null, brickwallLimiter = null;
+  var outputTrimNode = null, analyserNode = null, animFrameId = null;
 
   var keepAliveAudioEl = null, keepAliveOsc = null, fgListenerRegistered = false;
   var FG_SERVICE_ID = 101, FG_SERVICE_TYPE_MICROPHONE = 128;
@@ -554,10 +546,11 @@
   var testResults = { left: [10,10,10,10,10,10], right: [10,10,10,10,10,10] };
 
   window.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('activeProfileLabel').textContent = currentProfile.name;
     populateMicList();
     renderAudiogram();
     renderSavedProfiles();
-    applyEnvironmentPreset('quiet');
+    updateDSPParameters();
     drawIdleVisualizer();
     initForegroundServiceListeners();
   });
@@ -643,7 +636,7 @@
         else if (btnId === FG_BTN_STOP) await stopAudioEngine();
       });
       fgListenerRegistered = true;
-    } catch (e) { console.warn('Foreground service button listener skipped:', e); }
+    } catch (e) {}
   }
 
   async function startForegroundServiceSafe() {
@@ -662,7 +655,7 @@
           { id: FG_BTN_STOP, title: 'Stop' }
         ]
       });
-    } catch (e) { console.warn('Foreground service start skipped:', e); }
+    } catch (e) {}
   }
 
   async function stopForegroundServiceSafe() {
@@ -692,19 +685,34 @@
   }
   function hideMicError() { document.getElementById('micErrorBanner').classList.add('hidden'); }
 
+  function isBluetoothMicLabel(label) {
+    var s = String(label || '').toLowerCase();
+    return s.indexOf('bluetooth') !== -1 || s.indexOf('headset') !== -1 || s.indexOf('hands-free') !== -1 || s.indexOf('sco') !== -1 || s.indexOf('earbud') !== -1;
+  }
+
   async function populateMicList() {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
       var devices = await navigator.mediaDevices.enumerateDevices();
       var select = document.getElementById('micSelect');
       var currentVal = select.value;
-      select.innerHTML = '<option value="">Default Device Microphone</option>';
-      devices.filter(function(d){ return d.kind === 'audioinput'; }).forEach(function(d, idx) {
+      select.innerHTML = '<option value="">Phone Built-in Microphone (Recommended)</option>';
+      cachedBuiltInMicId = '';
+      var inputs = devices.filter(function(d){ return d.kind === 'audioinput'; });
+      inputs.forEach(function(d, idx) {
         var opt = document.createElement('option');
         opt.value = d.deviceId;
-        opt.textContent = d.label || ('Microphone ' + (idx + 1));
+        var isBt = isBluetoothMicLabel(d.label);
+        opt.textContent = (d.label || ('Microphone ' + (idx + 1))) + (isBt ? ' (Low-Res Call Mode)' : '');
         select.appendChild(opt);
+        if (!isBt && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications' && !cachedBuiltInMicId) {
+          cachedBuiltInMicId = d.deviceId;
+        }
       });
+      if (!cachedBuiltInMicId) {
+        var nonBt = inputs.find(function(d) { return d.deviceId && !isBluetoothMicLabel(d.label); });
+        if (nonBt) cachedBuiltInMicId = nonBt.deviceId;
+      }
       select.value = currentVal;
     } catch (e) {}
   }
@@ -719,48 +727,59 @@
     if (mode === 'wired') {
       wiredBtn.className = 'py-2.5 px-3 rounded-xl border border-sky-500 bg-sky-500/15 text-sky-300 text-xs font-semibold flex items-center justify-center gap-2 transition';
       btBtn.className = 'py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-800/60 text-slate-400 text-xs font-semibold flex items-center justify-center gap-2 transition';
-      badge.textContent = 'Low Latency (<15ms)';
+      badge.textContent = 'Wired • Cleanest Audio';
       badge.className = 'text-[11px] mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-      hint.textContent = 'Best for real-time face-to-face conversation with zero echo.';
-      document.getElementById('rumbleSlider').value = 150;
+      hint.textContent = 'Wired earbuds deliver uncompressed sound and lowest delay for high-gain profiles.';
     } else {
       btBtn.className = 'py-2.5 px-3 rounded-xl border border-sky-500 bg-sky-500/15 text-sky-300 text-xs font-semibold flex items-center justify-center gap-2 transition';
       wiredBtn.className = 'py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-800/60 text-slate-400 text-xs font-semibold flex items-center justify-center gap-2 transition';
-      badge.textContent = 'BT Delay (~150ms)';
+      badge.textContent = 'BT HD Stereo • Phone Mic';
       badge.className = 'text-[11px] mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30';
-      hint.textContent = 'Bluetooth adds wireless delay. Increased low-cut filter & tighter compression applied to minimize room echo.';
-      document.getElementById('rumbleSlider').value = 240;
+      hint.textContent = 'Locks onto the phone\'s built-in mic so your Bluetooth earbuds stay in 48 kHz HD Stereo instead of fuzzy phone-call mode. Set the phone near the speaker or TV.';
+      var select = document.getElementById('micSelect');
+      if (select && select.selectedIndex > 0 && isBluetoothMicLabel(select.options[select.selectedIndex].text)) {
+        select.value = '';
+      }
+      if (isEngineRunning) restartIfRunning();
     }
     updateDSPParameters();
   }
 
-  function updatePresetButtons(activeKey) {
-    ['quiet', 'speech', 'outdoors'].forEach(function(key) {
-      var btn = document.getElementById('preset-' + key);
-      if (!btn) return;
-      btn.className = (key === activeKey)
+  function applyEnvironmentPreset(preset) {
+    var btns = { quiet: 'envQuietBtn', tv: 'envTvBtn', noisy: 'envNoisyBtn' };
+    Object.keys(btns).forEach(function(k) {
+      var el = document.getElementById(btns[k]);
+      el.className = (k === preset)
         ? 'py-2 px-2 rounded-xl border border-sky-500 bg-sky-500/15 text-sky-300 text-xs font-semibold transition'
-        : 'py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 text-slate-400 text-xs font-semibold transition';
+        : 'py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 text-slate-300 text-xs font-semibold transition';
     });
-  }
 
-  function applyEnvironmentPreset(key) {
-    var preset = ENVIRONMENT_PRESETS[key];
-    if (!preset) return;
-    isApplyingPreset = true;
-    document.getElementById('masterGainSlider').value = preset.master;
-    document.getElementById('claritySlider').value = preset.clarity;
-    document.getElementById('rumbleSlider').value = preset.rumble;
-    document.getElementById('limiterChk').checked = preset.limiter;
-    document.getElementById('notchChk').checked = preset.notch;
-    updatePresetButtons(key);
+    if (preset === 'quiet') {
+      document.getElementById('masterGainSlider').value = 4;
+      document.getElementById('claritySlider').value = 2;
+      document.getElementById('filterStrengthSlider').value = 40;
+    } else if (preset === 'tv') {
+      document.getElementById('masterGainSlider').value = 8;
+      document.getElementById('claritySlider').value = 5;
+      document.getElementById('filterStrengthSlider').value = 60;
+    } else if (preset === 'noisy') {
+      document.getElementById('masterGainSlider').value = 6;
+      document.getElementById('claritySlider').value = 4;
+      document.getElementById('filterStrengthSlider').value = 90;
+    }
     updateDSPParameters();
-    isApplyingPreset = false;
   }
 
-  function computeCompensationGain(thresholdDb) {
+  // Half-gain compensation curve. If a band is marked NR (>110 dB HL),
+  // apply a conservative ceiling so unhearable frequencies don't flood the ear with hiss.
+  function computeCompensationGain(thresholdDb, freqIdx) {
+    if (thresholdDb > MAX_DB_HL) {
+      return (freqIdx === 5) ? 20 : 34;
+    }
     var excessLoss = Math.max(0, thresholdDb - 15);
-    return Math.min(48, Math.round(excessLoss * 0.55 * 10) / 10);
+    var gain = Math.round(excessLoss * 0.52 * 10) / 10;
+    var bandCap = (freqIdx === 5) ? 30 : 44;
+    return Math.min(bandCap, gain);
   }
 
   async function toggleAudioEngine() {
@@ -772,7 +791,7 @@
     hideMicError();
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showMicError('Microphone access is not available in this browser or view. Try opening the page in Chrome or Safari with headphones connected.');
+        showMicError('Microphone access is not available in this browser or view.');
         return;
       }
       if (testActive) abortTest();
@@ -785,41 +804,50 @@
       }
       if (audioCtx.state === 'suspended') { try { await audioCtx.resume(); } catch(e3) {} }
 
-      var deviceId = document.getElementById('micSelect').value;
+      await populateMicList();
+      var chosenDeviceId = document.getElementById('micSelect').value;
+      if (!chosenDeviceId && hardwareMode === 'bluetooth' && cachedBuiltInMicId) {
+        chosenDeviceId = cachedBuiltInMicId;
+      }
+
       micStream = await navigator.mediaDevices.getUserMedia({
         audio: {
-          deviceId: deviceId ? { exact: deviceId } : undefined,
-          echoCancellation: hardwareMode === 'bluetooth',
-          noiseSuppression: true,
+          deviceId: chosenDeviceId ? { ideal: chosenDeviceId } : undefined,
+          echoCancellation: false,
+          noiseSuppression: false,
           autoGainControl: false
         }
       });
-      populateMicList();
+      await populateMicList();
 
       sourceNode = audioCtx.createMediaStreamSource(micStream);
+
       highPassNode = audioCtx.createBiquadFilter();
       highPassNode.type = 'highpass';
+
+      lowPassNode = audioCtx.createBiquadFilter();
+      lowPassNode.type = 'lowpass';
 
       notchNode = audioCtx.createBiquadFilter();
       notchNode.type = 'notch';
       notchNode.frequency.value = 3200;
-      notchNode.Q.value = 8.0;
+      notchNode.Q.value = 12.0;
 
       clarityFilter = audioCtx.createBiquadFilter();
       clarityFilter.type = 'peaking';
-      clarityFilter.frequency.value = 3000;
-      clarityFilter.Q.value = 1.1;
+      clarityFilter.frequency.value = 2800;
+      clarityFilter.Q.value = 1.3;
 
       mergerNode = audioCtx.createChannelMerger(2);
 
       leftFilters = FREQUENCIES.map(function(freq) {
         var f = audioCtx.createBiquadFilter();
-        f.type = 'peaking'; f.frequency.value = freq; f.Q.value = 1.4;
+        f.type = 'peaking'; f.frequency.value = freq; f.Q.value = 2.2;
         return f;
       });
       rightFilters = FREQUENCIES.map(function(freq) {
         var f = audioCtx.createBiquadFilter();
-        f.type = 'peaking'; f.frequency.value = freq; f.Q.value = 1.4;
+        f.type = 'peaking'; f.frequency.value = freq; f.Q.value = 2.2;
         return f;
       });
 
@@ -831,18 +859,38 @@
       rightFilters.forEach(function(f) { prevR.connect(f); prevR = f; });
       prevR.connect(mergerNode, 0, 1);
 
-      compressorNode = audioCtx.createDynamicsCompressor();
-      masterGainNode = audioCtx.createGain();
+      preAmpGainNode = audioCtx.createGain();
+
+      wdrcCompressor = audioCtx.createDynamicsCompressor();
+      wdrcCompressor.threshold.value = -28;
+      wdrcCompressor.knee.value = 16;
+      wdrcCompressor.ratio.value = 6;
+      wdrcCompressor.attack.value = 0.004;
+      wdrcCompressor.release.value = 0.12;
+
+      brickwallLimiter = audioCtx.createDynamicsCompressor();
+      brickwallLimiter.threshold.value = -2.0;
+      brickwallLimiter.knee.value = 0;
+      brickwallLimiter.ratio.value = 20;
+      brickwallLimiter.attack.value = 0.001;
+      brickwallLimiter.release.value = 0.05;
+
+      outputTrimNode = audioCtx.createGain();
+      outputTrimNode.gain.value = isPanicMuted ? 0 : 0.90;
+
       analyserNode = audioCtx.createAnalyser();
       analyserNode.fftSize = 128;
 
       sourceNode.connect(highPassNode);
-      highPassNode.connect(notchNode);
+      highPassNode.connect(lowPassNode);
+      lowPassNode.connect(notchNode);
       notchNode.connect(clarityFilter);
-      mergerNode.connect(compressorNode);
-      compressorNode.connect(masterGainNode);
-      masterGainNode.connect(analyserNode);
-      masterGainNode.connect(audioCtx.destination);
+      mergerNode.connect(preAmpGainNode);
+      preAmpGainNode.connect(wdrcCompressor);
+      wdrcCompressor.connect(brickwallLimiter);
+      brickwallLimiter.connect(outputTrimNode);
+      outputTrimNode.connect(analyserNode);
+      outputTrimNode.connect(audioCtx.destination);
 
       isEngineRunning = true;
       ensureMediaSessionKeepAlive(audioCtx);
@@ -854,7 +902,7 @@
       drawVisualizer();
     } catch (err) {
       console.error(err);
-      showMicError('Microphone permission is required for Live Assist. Please allow mic access and try again. If you denied it, enable the microphone for EarTune in Android App Settings, then tap START.');
+      showMicError('Microphone permission is required for Live Assist. Please allow mic access in Android App Settings, then tap START.');
       isEngineRunning = false;
       updatePowerUI(false);
     }
@@ -877,46 +925,38 @@
   }
 
   function updateDSPParameters() {
-    if (!isApplyingPreset) updatePresetButtons('');
     var masterEl = document.getElementById('masterGainSlider');
     if (!masterEl) return;
     var masterDb = parseFloat(masterEl.value);
     var clarityDb = parseFloat(document.getElementById('claritySlider').value);
-    var rumbleHz = parseFloat(document.getElementById('rumbleSlider').value);
+    var filterPct = parseFloat(document.getElementById('filterStrengthSlider').value);
     var applyProfile = document.getElementById('applyAudiogramChk').checked;
-    var useLimiter = document.getElementById('limiterChk').checked;
     var useNotch = document.getElementById('notchChk').checked;
 
-    document.getElementById('masterGainVal').textContent = '+' + masterDb + ' dB';
+    var rumbleHz = Math.round(90 + (filterPct / 100) * 210);
+    var hissHz = Math.round(7800 - (filterPct / 100) * 3200);
+    var filterLabel = filterPct <= 20 ? 'Light' : (filterPct <= 65 ? 'Balanced' : 'Strong');
+
+    document.getElementById('masterGainVal').textContent = (masterDb >= 0 ? '+' : '') + masterDb + ' dB';
     document.getElementById('clarityVal').textContent = '+' + clarityDb + ' dB';
-    document.getElementById('rumbleVal').textContent = rumbleHz + ' Hz';
+    document.getElementById('filterStrengthVal').textContent = filterLabel + ' (' + rumbleHz + '–' + (hissHz / 1000).toFixed(1) + 'k)';
 
     if (!audioCtx || !isEngineRunning || !highPassNode) return;
 
     highPassNode.frequency.setTargetAtTime(rumbleHz, audioCtx.currentTime, 0.03);
+    lowPassNode.frequency.setTargetAtTime(hissHz, audioCtx.currentTime, 0.03);
     clarityFilter.gain.setTargetAtTime(clarityDb, audioCtx.currentTime, 0.03);
-    notchNode.Q.setTargetAtTime(useNotch ? 8.0 : 0.0001, audioCtx.currentTime, 0.03);
+    notchNode.Q.setTargetAtTime(useNotch ? 12.0 : 0.0001, audioCtx.currentTime, 0.03);
 
     FREQUENCIES.forEach(function(_, idx) {
-      var lGain = applyProfile ? computeCompensationGain(currentProfile.left[idx]) : 0;
-      var rGain = applyProfile ? computeCompensationGain(currentProfile.right[idx]) : 0;
+      var lGain = applyProfile ? computeCompensationGain(currentProfile.left[idx], idx) : 0;
+      var rGain = applyProfile ? computeCompensationGain(currentProfile.right[idx], idx) : 0;
       if (leftFilters[idx]) leftFilters[idx].gain.setTargetAtTime(lGain, audioCtx.currentTime, 0.03);
       if (rightFilters[idx]) rightFilters[idx].gain.setTargetAtTime(rGain, audioCtx.currentTime, 0.03);
     });
 
-    if (useLimiter) {
-      compressorNode.threshold.setTargetAtTime(-24, audioCtx.currentTime, 0.03);
-      compressorNode.knee.setTargetAtTime(12, audioCtx.currentTime, 0.03);
-      compressorNode.ratio.setTargetAtTime(8, audioCtx.currentTime, 0.03);
-      compressorNode.attack.setTargetAtTime(0.005, audioCtx.currentTime, 0.03);
-      compressorNode.release.setTargetAtTime(0.15, audioCtx.currentTime, 0.03);
-    } else {
-      compressorNode.threshold.setTargetAtTime(0, audioCtx.currentTime, 0.03);
-      compressorNode.ratio.setTargetAtTime(1, audioCtx.currentTime, 0.03);
-    }
-
-    var linearGain = isPanicMuted ? 0 : Math.pow(10, masterDb / 20);
-    masterGainNode.gain.setTargetAtTime(linearGain, audioCtx.currentTime, 0.02);
+    preAmpGainNode.gain.setTargetAtTime(Math.pow(10, masterDb / 20), audioCtx.currentTime, 0.02);
+    outputTrimNode.gain.setTargetAtTime(isPanicMuted ? 0 : 0.90, audioCtx.currentTime, 0.015);
   }
 
   function togglePanicMute() {
@@ -1030,7 +1070,7 @@
 
   function dbHlToLinearGain(dbHl) {
     var clamped = Math.max(0, Math.min(MAX_DB_HL, dbHl));
-    return Math.min(0.85, 0.0004 * Math.pow(10, (clamped / MAX_DB_HL) * 3.32));
+    return 0.0004 * Math.pow(10, (clamped / MAX_DB_HL) * 3.15);
   }
 
   function startAudiometryTest() {
@@ -1052,12 +1092,26 @@
     runCurrentTestStep();
   }
 
+  function updateTestLevelUI() {
+    var levelEl = document.getElementById('testLevelDisplay');
+    var boostBtn = document.getElementById('boostStepBtn');
+    if (currentTestDb >= MAX_DB_HL) {
+      levelEl.textContent = 'Level: 110 dB HL (Max — tap Skip if unheard)';
+      levelEl.className = 'text-xs mono text-amber-300 font-bold mt-1';
+      if (boostBtn) boostBtn.textContent = 'Replay 110 dB';
+    } else {
+      levelEl.textContent = 'Level: ' + currentTestDb + ' dB HL';
+      levelEl.className = 'text-xs mono text-sky-400 mt-1';
+      if (boostBtn) boostBtn.textContent = 'Louder (+10 dB)';
+    }
+  }
+
   function runCurrentTestStep() {
     if (testInterval) clearInterval(testInterval);
     if (testStepIndex >= testSequence.length) { finishAudiometryTest(); return; }
 
     var step = testSequence[testStepIndex];
-    currentTestDb = 5;
+    currentTestDb = 10;
 
     var earBadge = document.getElementById('testEarBadge');
     earBadge.textContent = step.ear === 'left' ? 'LEFT EAR' : 'RIGHT EAR';
@@ -1067,14 +1121,14 @@
 
     document.getElementById('testProgressText').textContent = (testStepIndex + 1) + ' / ' + testSequence.length;
     document.getElementById('testFreqDisplay').textContent = step.freq >= 1000 ? (step.freq/1000) + ' kHz' : step.freq + ' Hz';
-    document.getElementById('testLevelDisplay').textContent = 'Level: ' + currentTestDb + ' dB HL';
+    updateTestLevelUI();
 
     playPulseBeep(step.ear, step.freq, currentTestDb);
 
     testInterval = setInterval(function() {
       if (!testActive) return;
       currentTestDb = Math.min(MAX_DB_HL, currentTestDb + 5);
-      document.getElementById('testLevelDisplay').textContent = 'Level: ' + currentTestDb + ' dB HL';
+      updateTestLevelUI();
       playPulseBeep(step.ear, step.freq, currentTestDb);
     }, 2200);
   }
@@ -1120,11 +1174,19 @@
     runCurrentTestStep();
   }
 
+  function skipUnheardTone() {
+    if (!testActive) return;
+    var step = testSequence[testStepIndex];
+    testResults[step.ear][step.idx] = NR_THRESHOLD;
+    testStepIndex++;
+    runCurrentTestStep();
+  }
+
   function boostTestStep() {
     if (!testActive) return;
     var step = testSequence[testStepIndex];
     currentTestDb = Math.min(MAX_DB_HL, currentTestDb + 10);
-    document.getElementById('testLevelDisplay').textContent = 'Level: ' + currentTestDb + ' dB HL';
+    updateTestLevelUI();
     playPulseBeep(step.ear, step.freq, currentTestDb);
   }
 
@@ -1168,41 +1230,53 @@
     return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
   }
 
+  function formatLossLabel(db) {
+    return db > MAX_DB_HL ? 'NR (>110)' : (db + ' dB');
+  }
+
+  function formatLossShort(db) {
+    return db > MAX_DB_HL ? 'NR' : String(db);
+  }
+
   function renderAudiogram() {
     var svg = document.getElementById('audiogramSvg');
     if (!svg) return;
-    var padL = 42, padR = 20, padT = 20, padB = 28;
+    var padL = 42, padR = 20, padT = 18, padB = 30;
     var w = 360 - padL - padR;
-    var h = 210 - padT - padB;
+    var h = 225 - padT - padB;
     var html = '';
 
-    [0, 20, 40, 60, 80, 100, 110].forEach(function(db) {
+    for (var db = 0; db <= MAX_DB_HL; db += 20) {
       var y = padT + (db / MAX_DB_HL) * h;
       html += '<line x1="' + padL + '" y1="' + y + '" x2="' + (padL + w) + '" y2="' + y + '" stroke="#1e293b" stroke-width="1" />';
       html += '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" fill="#64748b" font-size="10" text-anchor="end" font-family="monospace">' + db + '</text>';
-    });
+    }
     html += '<rect x="' + padL + '" y="' + padT + '" width="' + w + '" height="' + ((20 / MAX_DB_HL) * h) + '" fill="#10b981" fill-opacity="0.07" />';
 
     var xCoords = FREQUENCIES.map(function(_, i){ return padL + (i / (FREQUENCIES.length - 1)) * w; });
     xCoords.forEach(function(x, i) {
       html += '<line x1="' + x + '" y1="' + padT + '" x2="' + x + '" y2="' + (padT + h) + '" stroke="#1e293b" stroke-width="1" />';
-      html += '<text x="' + x + '" y="' + (padT + h + 16) + '" fill="#94a3b8" font-size="10" text-anchor="middle" font-family="monospace">' + FREQ_LABELS[i] + '</text>';
+      html += '<text x="' + x + '" y="' + (padT + h + 18) + '" fill="#94a3b8" font-size="10" text-anchor="middle" font-family="monospace">' + FREQ_LABELS[i] + '</text>';
     });
 
-    var leftPts = currentProfile.left.map(function(db, i){
-      return xCoords[i] + ',' + (padT + (Math.min(MAX_DB_HL, db) / MAX_DB_HL) * h);
-    }).join(' ');
+    var leftPts = currentProfile.left.map(function(db, i){ return xCoords[i] + ',' + (padT + (Math.min(MAX_DB_HL, db) / MAX_DB_HL) * h); }).join(' ');
     html += '<polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="' + leftPts + '" />';
     currentProfile.left.forEach(function(db, i) {
-      html += '<circle cx="' + xCoords[i] + '" cy="' + (padT + (Math.min(MAX_DB_HL, db) / MAX_DB_HL) * h) + '" r="4" fill="#38bdf8" />';
+      var cy = padT + (Math.min(MAX_DB_HL, db) / MAX_DB_HL) * h;
+      html += '<circle cx="' + xCoords[i] + '" cy="' + cy + '" r="4" fill="#38bdf8" />';
+      if (db > MAX_DB_HL) {
+        html += '<text x="' + (xCoords[i] - 5) + '" y="' + (cy + 12) + '" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="middle">↓</text>';
+      }
     });
 
-    var rightPts = currentProfile.right.map(function(db, i){
-      return xCoords[i] + ',' + (padT + (Math.min(MAX_DB_HL, db) / MAX_DB_HL) * h);
-    }).join(' ');
+    var rightPts = currentProfile.right.map(function(db, i){ return xCoords[i] + ',' + (padT + (Math.min(MAX_DB_HL, db) / MAX_DB_HL) * h); }).join(' ');
     html += '<polyline fill="none" stroke="#fb7185" stroke-width="2.5" stroke-dasharray="4 2" points="' + rightPts + '" />';
     currentProfile.right.forEach(function(db, i) {
-      html += '<circle cx="' + xCoords[i] + '" cy="' + (padT + (Math.min(MAX_DB_HL, db) / MAX_DB_HL) * h) + '" r="4" fill="#090d16" stroke="#fb7185" stroke-width="2.2" />';
+      var cy = padT + (Math.min(MAX_DB_HL, db) / MAX_DB_HL) * h;
+      html += '<circle cx="' + xCoords[i] + '" cy="' + cy + '" r="4" fill="#090d16" stroke="#fb7185" stroke-width="2.2" />';
+      if (db > MAX_DB_HL) {
+        html += '<text x="' + (xCoords[i] + 5) + '" y="' + (cy + 12) + '" fill="#fb7185" font-size="11" font-weight="bold" text-anchor="middle">↓</text>';
+      }
     });
 
     svg.innerHTML = html;
@@ -1211,13 +1285,13 @@
     tbody.innerHTML = FREQUENCIES.map(function(freq, idx) {
       var lLoss = currentProfile.left[idx];
       var rLoss = currentProfile.right[idx];
-      var lBoost = computeCompensationGain(lLoss);
-      var rBoost = computeCompensationGain(rLoss);
+      var lBoost = computeCompensationGain(lLoss, idx);
+      var rBoost = computeCompensationGain(rLoss, idx);
       return '<tr>' +
         '<td class="py-1.5 pr-2 font-semibold text-slate-300">' + FREQ_LABELS[idx] + '</td>' +
-        '<td class="py-1.5 pr-2 text-sky-400">' + lLoss + ' dB</td>' +
+        '<td class="py-1.5 pr-2 text-sky-400">' + formatLossLabel(lLoss) + '</td>' +
         '<td class="py-1.5 pr-2 text-sky-300">+' + lBoost + ' dB</td>' +
-        '<td class="py-1.5 pr-2 text-rose-400">' + rLoss + ' dB</td>' +
+        '<td class="py-1.5 pr-2 text-rose-400">' + formatLossLabel(rLoss) + '</td>' +
         '<td class="py-1.5 text-rose-300">+' + rBoost + ' dB</td>' +
         '</tr>';
     }).join('');
@@ -1228,10 +1302,12 @@
     if (!list) return;
     list.innerHTML = savedProfiles.map(function(p, idx) {
       var isSelected = p.id === currentProfile.id;
+      var lSummary = p.left.map(formatLossShort).join(',');
+      var rSummary = p.right.map(formatLossShort).join(',');
       return '<div class="p-3 rounded-xl border ' + (isSelected ? 'border-sky-500 bg-sky-500/10' : 'border-slate-800 bg-slate-900/70') + ' flex items-center justify-between gap-3">' +
         '<div onclick="selectProfile(' + idx + ')" class="cursor-pointer flex-1 min-w-0">' +
           '<p class="text-xs font-bold text-white break-words">' + escapeHtml(p.name) + '</p>' +
-          '<p class="text-[11px] mono text-slate-400 mt-0.5 break-all">L: [' + p.left.join(',') + '] • R: [' + p.right.join(',') + ']</p>' +
+          '<p class="text-[11px] mono text-slate-400 mt-0.5 break-all">L: [' + lSummary + '] • R: [' + rSummary + ']</p>' +
         '</div>' +
         '<div class="flex items-center gap-2 shrink-0">' +
           '<button onclick="selectProfile(' + idx + ')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ' + (isSelected ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300') + '">' + (isSelected ? 'Active' : 'Use') + '</button>' +
@@ -1260,125 +1336,88 @@
     renderSavedProfiles();
   }
 
-  function loadSampleMildLoss() {
-    currentProfile = {
-      id: 'demo_hf_' + Date.now(),
-      name: 'Demo High-Frequency Sloping',
-      left: [10, 15, 20, 35, 50, 60],
-      right: [10, 15, 25, 40, 55, 65]
-    };
-    savedProfiles.unshift({ id: currentProfile.id, name: currentProfile.name, left: currentProfile.left.slice(), right: currentProfile.right.slice() });
-    persistProfiles();
-    document.getElementById('activeProfileLabel').textContent = currentProfile.name;
-    updateMediaSessionMetadata();
-    if (isEngineRunning) startForegroundServiceSafe();
-    renderAudiogram();
-    renderSavedProfiles();
-    updateDSPParameters();
-  }
-
-  // ==========================================
-  // 6. JSON PROFILE EXPORT & IMPORT
-  // ==========================================
-  function showJsonStatus(msg, isError) {
-    var el = document.getElementById('jsonStatusBanner');
-    if (!el) return;
-    el.textContent = msg;
-    el.className = isError
-      ? 'rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200'
-      : 'rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-[11px] text-emerald-300';
-    el.classList.remove('hidden');
-  }
-
-  function toggleImportJsonBox() {
-    var box = document.getElementById('jsonImportBox');
-    if (box) box.classList.toggle('hidden');
-  }
-
   function exportProfilesJson() {
+    var box = document.getElementById('jsonTransferBox');
+    var area = document.getElementById('jsonTransferText');
+    var hint = document.getElementById('jsonTransferHint');
+    box.classList.remove('hidden');
+    hint.textContent = 'Exported JSON (copy or download file):';
     var jsonStr = JSON.stringify(savedProfiles, null, 2);
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(jsonStr).catch(function() {});
-    }
+    area.value = jsonStr;
     try {
       var blob = new Blob([jsonStr], { type: 'application/json' });
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
       a.download = 'eartune-profiles.json';
-      document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
-      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 2000);
     } catch (e) {}
-    showJsonStatus('Exported ' + savedProfiles.length + ' profile(s) to clipboard and eartune-profiles.json.', false);
   }
 
-  function normalizeImportedProfile(rawObj, fallbackIdx) {
-    if (!rawObj || !Array.isArray(rawObj.left) || !Array.isArray(rawObj.right)) return null;
-    if (rawObj.left.length < 6 || rawObj.right.length < 6) return null;
-    var cleanBand = function(v) {
-      var num = Number(v);
-      if (isNaN(num)) return 10;
-      return Math.max(0, Math.min(MAX_DB_HL, Math.round(num)));
-    };
-    return {
-      id: (typeof rawObj.id === 'string' && rawObj.id && rawObj.id !== 'default')
-        ? rawObj.id
-        : ('imp_' + Date.now() + '_' + fallbackIdx),
-      name: (typeof rawObj.name === 'string' && rawObj.name.trim())
-        ? rawObj.name.trim().slice(0, 60)
-        : ('Imported Profile ' + (fallbackIdx + 1)),
-      left: rawObj.left.slice(0, 6).map(cleanBand),
-      right: rawObj.right.slice(0, 6).map(cleanBand)
-    };
+  function toggleImportBox() {
+    var box = document.getElementById('jsonTransferBox');
+    var hint = document.getElementById('jsonTransferHint');
+    hint.textContent = 'Paste profile JSON below or pick a .json file:';
+    box.classList.toggle('hidden');
   }
 
-  function applyImportedJsonString(rawText) {
-    try {
-      var parsed = JSON.parse(rawText);
-      var items = Array.isArray(parsed) ? parsed : [parsed];
-      var validProfiles = [];
-      items.forEach(function(item, idx) {
-        var norm = normalizeImportedProfile(item, idx);
-        if (norm) validProfiles.push(norm);
-      });
-      if (!validProfiles.length) {
-        showJsonStatus('Invalid JSON format. Expected { "name": "...", "left": [6 numbers], "right": [6 numbers] }.', true);
-        return;
-      }
-      validProfiles.reverse().forEach(function(vp) {
-        savedProfiles = savedProfiles.filter(function(existing) { return existing.id !== vp.id; });
-        savedProfiles.unshift(vp);
-      });
-      persistProfiles();
-      selectProfile(0);
-      document.getElementById('importJsonTextarea').value = '';
-      document.getElementById('jsonImportBox').classList.add('hidden');
-      showJsonStatus('Imported and activated "' + validProfiles[validProfiles.length - 1].name + '".', false);
-    } catch (e) {
-      showJsonStatus('Could not parse JSON: ' + e.message, true);
+  function copyJsonToClipboard() {
+    var area = document.getElementById('jsonTransferText');
+    area.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(area.value).catch(function() {});
+    } else {
+      try { document.execCommand('copy'); } catch (e) {}
     }
   }
 
-  function importProfilesFromText() {
-    var raw = document.getElementById('importJsonTextarea').value.trim();
-    if (!raw) {
-      showJsonStatus('Paste a JSON profile or browse for a .json file first.', true);
-      return;
-    }
-    applyImportedJsonString(raw);
-  }
-
-  function handleJsonFileUpload(event) {
-    var file = event.target.files && event.target.files[0];
+  function handleJsonFileUpload(evt) {
+    var file = evt.target && evt.target.files && evt.target.files[0];
     if (!file) return;
     var reader = new FileReader();
     reader.onload = function(e) {
-      applyImportedJsonString(e.target.result);
+      document.getElementById('jsonTransferText').value = e.target.result;
+      importProfilesFromText();
     };
     reader.readAsText(file);
-    event.target.value = '';
+  }
+
+  function parseBandValue(v) {
+    if (typeof v === 'string' && v.trim().toUpperCase() === 'NR') return NR_THRESHOLD;
+    var n = Number(v);
+    if (isNaN(n)) return 10;
+    return Math.max(0, Math.min(NR_THRESHOLD, n));
+  }
+
+  function importProfilesFromText() {
+    var raw = document.getElementById('jsonTransferText').value.trim();
+    if (!raw) return;
+    try {
+      var parsed = JSON.parse(raw);
+      var list = Array.isArray(parsed) ? parsed : [parsed];
+      var added = 0;
+      list.forEach(function(item) {
+        if (item && Array.isArray(item.left) && item.left.length === 6 && Array.isArray(item.right) && item.right.length === 6) {
+          var clean = {
+            id: item.id || ('imp_' + Date.now() + '_' + added),
+            name: String(item.name || 'Imported Profile'),
+            left: item.left.map(parseBandValue),
+            right: item.right.map(parseBandValue)
+          };
+          savedProfiles = savedProfiles.filter(function(p) { return p.id !== clean.id; });
+          savedProfiles.unshift(clean);
+          added++;
+        }
+      });
+      if (added > 0) {
+        persistProfiles();
+        selectProfile(0);
+        document.getElementById('jsonTransferBox').classList.add('hidden');
+      }
+    } catch (e) {
+      document.getElementById('jsonTransferHint').textContent = 'Invalid JSON format — check brackets and numbers.';
+    }
   }
 
   switchTab('assist');
