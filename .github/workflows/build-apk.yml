@@ -34,6 +34,7 @@ jobs:
           mkdir -p /tmp/custom-android/java/com/eartune/app
           cp android/app/src/main/AndroidManifest.xml /tmp/custom-android/AndroidManifest.xml
           cp android/app/src/main/java/com/eartune/app/MainActivity.java /tmp/custom-android/java/com/eartune/app/MainActivity.java
+          cp -r android/app/src/main/res /tmp/custom-android/res
 
       - name: Install dependencies
         run: npm install
@@ -48,6 +49,8 @@ jobs:
         run: |
           cp /tmp/custom-android/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           cp /tmp/custom-android/java/com/eartune/app/MainActivity.java android/app/src/main/java/com/eartune/app/MainActivity.java
+          rm -rf android/app/src/main/res
+          cp -r /tmp/custom-android/res android/app/src/main/res
 
       - name: Sync Capacitor
         run: npx cap sync
