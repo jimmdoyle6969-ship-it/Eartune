@@ -49,8 +49,7 @@ jobs:
         run: |
           cp /tmp/custom-android/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           cp /tmp/custom-android/java/com/eartune/app/MainActivity.java android/app/src/main/java/com/eartune/app/MainActivity.java
-          rm -rf android/app/src/main/res
-          cp -r /tmp/custom-android/res android/app/src/main/res
+          cp -r /tmp/custom-android/res/* android/app/src/main/res/
 
       - name: Sync Capacitor
         run: npx cap sync
