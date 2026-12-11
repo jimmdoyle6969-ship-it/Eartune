@@ -403,7 +403,18 @@
           <p style="font-size:11.5px;color:#94a3b8;margin-top:8px;">Smooths mic hiss &amp; background hum without cutting off words.</p>
         </div>
 
-        <!-- Pill Switch -->
+        <!-- Pill Switches -->
+        <div class="bubble-subcard flex items-center justify-between gap-3" style="padding:14px;">
+          <div>
+            <p style="font-size:13px;font-weight:700;color:#f1f5f9;">Auto-Resume After Calls</p>
+            <p style="font-size:11.5px;color:#94a3b8;">Automatically restarts listening when a phone call ends</p>
+          </div>
+          <label class="switch-wrap">
+            <input type="checkbox" id="autoResumeCallChk" checked aria-label="Auto-Resume After Calls" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
         <div class="bubble-subcard flex items-center justify-between gap-3" style="padding:14px;">
           <div>
             <p style="font-size:13px;font-weight:700;color:#f1f5f9;">Anti-Squeal Guard</p>
@@ -558,6 +569,11 @@
   var isEngineRunning = false;
   var isPanicMuted = false;
 
+  // Call & Audio Interruption Auto-Resume State
+  var userWantsEngineActive = false;
+  var isInterruptedByCall = false;
+  var callRecoveryTimer = null;
+
   var DEFAULT_PROFILES = [
     { id: 'dottie_clinical', name: 'Dottie Clinical Audiogram', left: [75,65,80,80,90,105], right: [90,75,65,80,100,105] },
     { id: 'default', name: 'Default Flat', left: [10,10,10,10,10,10], right: [10,10,10,10,10,10] },
@@ -614,7 +630,84 @@
     updateDSPParameters();
     drawIdleVisualizer();
     initForegroundServiceListeners();
+    initInterruptionWatchdog();
   });
+
+  // ==========================================
+  // PHONE CALL & AUDIO INTERRUPTION WATCHDOG
+  // ==========================================
+  function isAutoResumeEnabled() {
+    var chk = document.getElementById('autoResumeCallChk');
+    return chk ? chk.checked : true;
+  }
+
+  function enterCallPausedState() {
+    if (!userWantsEngineActive || !isAutoResumeEnabled()) return;
+    isInterruptedByCall = true;
+    isEngineRunning = false;
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    if (micStream) {
+      micStream.getTracks().forEach(function(t) { try { t.stop(); } catch (e) {} });
+      micStream = null;
+    }
+    var status = document.getElementById('audioStatusText');
+    var label = document.getElementById('powerBtnLabel');
+    if (status) {
+      status.textContent = 'PAUSED (CALL)';
+      status.style.background = 'rgba(245,158,11,0.22)';
+      status.style.color = '#fcd34d';
+    }
+    if (label) label.textContent = 'WAITING FOR CALL';
+    startForegroundServiceSafe();
+    scheduleCallRecoveryPoll();
+  }
+
+  function scheduleCallRecoveryPoll() {
+    if (callRecoveryTimer) clearInterval(callRecoveryTimer);
+    callRecoveryTimer = setInterval(async function() {
+      if (!userWantsEngineActive || !isInterruptedByCall) {
+        clearInterval(callRecoveryTimer);
+        callRecoveryTimer = null;
+        return;
+      }
+      // Attempt to re-acquire the mic every 2.5s; while a phone call is active,
+      // Android holds exclusive mic lock or immediately mutes the track.
+      await attemptResumeAfterCall();
+    }, 2500);
+  }
+
+  async function attemptResumeAfterCall() {
+    if (!userWantsEngineActive || !isInterruptedByCall) return;
+    try {
+      await startAudioEngine(true);
+      if (isEngineRunning && micStream) {
+        var track = micStream.getAudioTracks()[0];
+        if (track && track.readyState === 'live' && !track.muted) {
+          isInterruptedByCall = false;
+          if (callRecoveryTimer) {
+            clearInterval(callRecoveryTimer);
+            callRecoveryTimer = null;
+          }
+          hideMicError();
+        }
+      }
+    } catch (e) {
+      // Still on phone call; keep polling quietly
+    }
+  }
+
+  function initInterruptionWatchdog() {
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'visible' && userWantsEngineActive && isInterruptedByCall) {
+        attemptResumeAfterCall();
+      }
+    });
+    window.addEventListener('focus', function() {
+      if (userWantsEngineActive && isInterruptedByCall) {
+        attemptResumeAfterCall();
+      }
+    });
+  }
 
   function ensureMediaSessionKeepAlive(ctx) {
     if (!keepAliveAudioEl) {
@@ -659,14 +752,14 @@
     try {
       updateMediaSessionMetadata();
       navigator.mediaSession.setActionHandler('play', function() {
-        if (!isEngineRunning) startAudioEngine();
+        if (!isEngineRunning) startAudioEngine(false);
         else if (isPanicMuted) togglePanicMute();
       });
       navigator.mediaSession.setActionHandler('pause', function() {
         if (isEngineRunning && !isPanicMuted) togglePanicMute();
       });
       navigator.mediaSession.setActionHandler('stop', function() {
-        if (isEngineRunning) stopAudioEngine();
+        if (isEngineRunning || isInterruptedByCall) stopAudioEngine();
       });
       navigator.mediaSession.setActionHandler('nexttrack', function() {
         if (!savedProfiles.length) return;
@@ -705,10 +798,16 @@
     if (!fg) return;
     try {
       if (typeof fg.requestPermissions === 'function') await fg.requestPermissions();
+      var titleText = isInterruptedByCall
+        ? 'EarTune Paused for Phone Call'
+        : (isPanicMuted ? 'EarTune Live Assist (Muted)' : 'EarTune Live Assist Active');
+      var bodyText = isInterruptedByCall
+        ? 'Will resume automatically when call ends'
+        : (isPanicMuted ? 'Audio muted — tap Unmute to resume' : ('Profile: ' + currentProfile.name));
       await fg.startForegroundService({
         id: FG_SERVICE_ID,
-        title: isPanicMuted ? 'EarTune Live Assist (Muted)' : 'EarTune Live Assist Active',
-        body: isPanicMuted ? 'Audio muted — tap Unmute to resume' : ('Profile: ' + currentProfile.name),
+        title: titleText,
+        body: bodyText,
         smallIcon: 'ic_stat_name',
         serviceType: FG_SERVICE_TYPE_MICROPHONE,
         buttons: [
@@ -842,15 +941,16 @@
   }
 
   async function toggleAudioEngine() {
-    if (isEngineRunning) await stopAudioEngine();
-    else await startAudioEngine();
+    if (isEngineRunning || isInterruptedByCall) await stopAudioEngine();
+    else await startAudioEngine(false);
   }
 
-  async function startAudioEngine() {
-    hideMicError();
+  async function startAudioEngine(isSilentRecovery) {
+    if (!isSilentRecovery) hideMicError();
+    userWantsEngineActive = true;
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showMicError('Microphone access is not available in this browser or view.');
+        if (!isSilentRecovery) showMicError('Microphone access is not available in this browser or view.');
         return;
       }
       if (testActive) abortTest();
@@ -860,8 +960,16 @@
       if (!audioCtx) {
         try { audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); }
         catch (e2) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        audioCtx.onstatechange = function() {
+          if (!audioCtx) return;
+          if ((audioCtx.state === 'interrupted' || audioCtx.state === 'suspended') && userWantsEngineActive && !isInterruptedByCall) {
+            enterCallPausedState();
+          }
+        };
       }
-      if (audioCtx.state === 'suspended') { try { await audioCtx.resume(); } catch(e3) {} }
+      if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+        try { await audioCtx.resume(); } catch(e3) {}
+      }
 
       var deviceId = document.getElementById('micSelect').value;
       if (hardwareMode === 'bluetooth' && !deviceId && navigator.mediaDevices.enumerateDevices) {
@@ -879,6 +987,20 @@
           autoGainControl: false
         }
       });
+
+      var audioTrack = micStream.getAudioTracks()[0];
+      if (audioTrack) {
+        audioTrack.onmute = function() {
+          if (userWantsEngineActive && !isInterruptedByCall) enterCallPausedState();
+        };
+        audioTrack.onended = function() {
+          if (userWantsEngineActive && !isInterruptedByCall) enterCallPausedState();
+        };
+        audioTrack.onunmute = function() {
+          if (userWantsEngineActive && isInterruptedByCall) attemptResumeAfterCall();
+        };
+      }
+
       populateMicList();
 
       sourceNode = audioCtx.createMediaStreamSource(micStream);
@@ -954,6 +1076,7 @@
       outputTrimNode.connect(audioCtx.destination);
 
       isEngineRunning = true;
+      isInterruptedByCall = false;
       ensureMediaSessionKeepAlive(audioCtx);
       setupMediaSessionHandlers();
       setMediaSessionState(isPanicMuted ? 'paused' : 'playing');
@@ -962,14 +1085,23 @@
       updatePowerUI(true);
       drawVisualizer();
     } catch (err) {
-      console.error(err);
-      showMicError('Microphone permission is required for Live Assist. Please allow mic access in Android App Settings, then tap START.');
-      isEngineRunning = false;
-      updatePowerUI(false);
+      if (!isSilentRecovery) {
+        console.error(err);
+        userWantsEngineActive = false;
+        showMicError('Microphone permission is required for Live Assist. Please allow mic access in Android App Settings, then tap START.');
+        isEngineRunning = false;
+        updatePowerUI(false);
+      }
     }
   }
 
   async function stopAudioEngine() {
+    userWantsEngineActive = false;
+    isInterruptedByCall = false;
+    if (callRecoveryTimer) {
+      clearInterval(callRecoveryTimer);
+      callRecoveryTimer = null;
+    }
     if (animFrameId) cancelAnimationFrame(animFrameId);
     if (micStream) micStream.getTracks().forEach(function(t){ t.stop(); });
     micStream = null;
@@ -982,7 +1114,10 @@
   }
 
   async function restartIfRunning() {
-    if (isEngineRunning) { await stopAudioEngine(); await startAudioEngine(); }
+    if (isEngineRunning) {
+      await stopAudioEngine();
+      await startAudioEngine(false);
+    }
   }
 
   function updateDSPParameters() {
@@ -1148,7 +1283,7 @@
   }
 
   function startAudiometryTest() {
-    if (isEngineRunning) stopAudioEngine();
+    if (isEngineRunning || isInterruptedByCall) stopAudioEngine();
     if (calOsc) toggleCalibrationTone();
     ensureAudioCtx();
 
@@ -1393,7 +1528,7 @@
     currentProfile = { id: p.id, name: p.name, left: p.left.slice(), right: p.right.slice() };
     document.getElementById('activeProfileLabel').textContent = currentProfile.name;
     updateMediaSessionMetadata();
-    if (isEngineRunning) startForegroundServiceSafe();
+    if (isEngineRunning || isInterruptedByCall) startForegroundServiceSafe();
     renderAudiogram();
     renderSavedProfiles();
     updateDSPParameters();
