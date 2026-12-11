@@ -2,44 +2,208 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#090d16" />
   <meta name="color-scheme" content="dark" />
   <link rel="icon" href="data:," />
   <title>EarTune — Audiometric Hearing Assistant</title>
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
     body {
-      font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       background-color: #090d16;
       color: #f1f5f9;
+      min-height: 100vh;
+      padding-bottom: max(96px, env(safe-area-inset-bottom));
+      touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
     }
-    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hidden { display: none !important; }
+    .block { display: block; }
+    .inline-block { display: inline-block; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .sticky { position: sticky; }
+    .top-0 { top: 0; }
+    .z-30 { z-index: 30; }
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .overflow-hidden { overflow: hidden; }
+    .max-w-xl { max-width: 36rem; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .w-full { width: 100%; }
+    .w-9 { width: 2.25rem; }
+    .h-9 { height: 2.25rem; }
+    .w-5 { width: 1.25rem; }
+    .h-5 { height: 1.25rem; }
+    .w-24 { width: 6rem; }
+    .h-24 { height: 6rem; }
+    .w-8 { width: 2rem; }
+    .h-8 { height: 2rem; }
+    .w-4 { width: 1rem; }
+    .h-4 { height: 1rem; }
+    .w-2\.5 { width: 0.625rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .h-1\.5 { height: 0.375rem; }
+    .h-auto { height: auto; }
+    .min-w-0 { min-width: 0; }
+    .min-w-\[180px\] { min-width: 180px; }
+    .p-1 { padding: 0.25rem; }
+    .p-2 { padding: 0.5rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .pt-4 { padding-top: 1rem; }
+    .pr-2 { padding-right: 0.5rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .my-2 { margin-top: 0.5rem; margin-bottom: 0.5rem; }
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    header.sticky { padding-top: max(12px, env(safe-area-inset-top)); }
     .glass {
-      background: rgba(17, 24, 39, 0.78);
+      background: rgba(17, 24, 39, 0.85);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.18);
     }
-    input[type="range"] { accent-color: #38bdf8; }
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body { max-width: 100%; overflow-x: hidden; }
+    .rounded { border-radius: 0.25rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-full { border-radius: 9999px; }
+    .border { border-width: 1px; border-style: solid; }
+    .border-2 { border-width: 2px; border-style: solid; }
+    .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+    .border-t { border-top-width: 1px; border-top-style: solid; }
+    .border-slate-800 { border-color: #1e293b; }
+    .border-slate-800\/80 { border-color: rgba(30, 41, 59, 0.8); }
+    .border-slate-800\/60 { border-color: rgba(30, 41, 59, 0.6); }
+    .border-slate-700 { border-color: #334155; }
+    .border-slate-600 { border-color: #475569; }
+    .border-rose-500\/40 { border-color: rgba(244, 63, 94, 0.4); }
+    .border-emerald-500\/30 { border-color: rgba(16, 185, 129, 0.3); }
+    .border-sky-500 { border-color: #0ea5e9; }
+    .border-sky-500\/40 { border-color: rgba(14, 165, 233, 0.4); }
+    .border-sky-400 { border-color: #38bdf8; }
+    .border-amber-500\/30 { border-color: rgba(245, 158, 11, 0.3); }
+    .bg-gradient-to-br { background-image: linear-gradient(to bottom right, #0ea5e9, #4f46e5); }
+    .bg-gradient-to-r { background-image: linear-gradient(to right, #0ea5e9, #4f46e5); }
+    .bg-rose-500\/15 { background-color: rgba(244, 63, 94, 0.15); }
+    .bg-rose-500\/10 { background-color: rgba(244, 63, 94, 0.10); }
+    .bg-rose-600 { background-color: #e11d48; }
+    .bg-slate-900 { background-color: #0f172a; }
+    .bg-slate-900\/90 { background-color: rgba(15, 23, 42, 0.9); }
+    .bg-slate-900\/70 { background-color: rgba(15, 23, 42, 0.7); }
+    .bg-slate-900\/60 { background-color: rgba(15, 23, 42, 0.6); }
+    .bg-slate-950\/90 { background-color: rgba(2, 6, 23, 0.9); }
+    .bg-slate-800 { background-color: #1e293b; }
+    .bg-slate-800\/60 { background-color: rgba(30, 41, 59, 0.6); }
+    .bg-sky-500 { background-color: #0ea5e9; }
+    .bg-sky-500\/30 { background-color: rgba(14, 165, 233, 0.30); }
+    .bg-sky-500\/20 { background-color: rgba(14, 165, 233, 0.20); }
+    .bg-sky-500\/15 { background-color: rgba(14, 165, 233, 0.15); }
+    .bg-sky-500\/10 { background-color: rgba(14, 165, 233, 0.10); }
+    .bg-emerald-500 { background-color: #10b981; }
+    .bg-emerald-500\/15 { background-color: rgba(16, 185, 129, 0.15); }
+    .bg-amber-500\/15 { background-color: rgba(245, 158, 11, 0.15); }
+    .bg-sky-400 { background-color: #38bdf8; }
+    .bg-rose-400 { background-color: #fb7185; }
+    .text-white { color: #ffffff; }
+    .text-sky-400 { color: #38bdf8; }
+    .text-sky-300 { color: #7dd3fc; }
+    .text-slate-400 { color: #94a3b8; }
+    .text-slate-300 { color: #cbd5e1; }
+    .text-slate-200 { color: #e2e8f0; }
+    .text-slate-500 { color: #64748b; }
+    .text-slate-950 { color: #020617; }
+    .text-rose-300 { color: #fda4af; }
+    .text-rose-200 { color: #fecdd3; }
+    .text-rose-400 { color: #fb7185; }
+    .text-emerald-300 { color: #6ee7b7; }
+    .text-emerald-400 { color: #34d399; }
+    .text-amber-300 { color: #fcd34d; }
+    .text-\[11px\] { font-size: 11px; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .tracking-widest { letter-spacing: 0.1em; }
+    .leading-none { line-height: 1; }
+    .leading-relaxed { line-height: 1.625; }
+    .uppercase { text-transform: uppercase; }
+    .text-center { text-align: center; }
+    .text-left { text-align: left; }
+    .break-words { overflow-wrap: break-word; }
+    .break-all { word-break: break-all; }
+    .shadow { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+    .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.45); }
+    .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.55); }
+    .shadow-sky-500\/20 { box-shadow: 0 8px 20px rgba(14, 165, 233, 0.22); }
+    .shadow-rose-600\/30 { box-shadow: 0 8px 20px rgba(225, 29, 72, 0.30); }
+    .shadow-emerald-500\/20 { box-shadow: 0 8px 20px rgba(16, 185, 129, 0.22); }
+    .opacity-30 { opacity: 0.3; }
+    .cursor-pointer { cursor: pointer; }
+    .transition { transition: all 0.15s ease; }
+    .transition-opacity { transition: opacity 0.15s ease; }
+    .duration-150 { transition-duration: 150ms; }
+    button, select, input[type="text"] { min-height: 36px; font-family: inherit; }
+    button { cursor: pointer; }
+    button:active { transform: scale(0.97); }
+    input[type="range"], input[type="checkbox"] { accent-color: #38bdf8; }
+    select:focus, input[type="text"]:focus { outline: none; border-color: #0ea5e9; }
+    table { border-collapse: collapse; width: 100%; }
+    .divide-y > tr + tr { border-top: 1px solid rgba(30, 41, 59, 0.6); }
     canvas, svg { max-width: 100%; }
     #visualizerCanvas { width: 100% !important; max-width: 100%; display: block; }
     #audiogramSvg { width: 100%; height: auto; display: block; }
-    button, select, input[type="text"] { min-height: 36px; }
-    .tab-btn { min-height: 38px; }
-    /* Plain-CSS safety net: the app must not depend on the Tailwind CDN
-       for hiding sections or showing which tab is active. In the
-       Capacitor web view the CDN classes can fail to apply, which left
-       all three sections visible on one long scrolling page (Dec 7 test).
-       These rules work with no CDN at all. */
-    .hidden { display: none !important; }
     .tab-btn {
-      min-height: 52px;
-      font-size: 15px;
+      min-height: 48px;
+      font-size: 14px;
       font-weight: 700;
       border-radius: 12px;
       padding: 10px 6px;
@@ -59,14 +223,11 @@
       100% { transform: scale(0.95); opacity: 0; }
     }
     .pulse-ring { animation: pulse-ring 1.6s cubic-bezier(0.24, 0, 0.38, 1) infinite; }
-    @media (prefers-reduced-motion: reduce) {
-      .pulse-ring { animation: none; }
-    }
+    @media (prefers-reduced-motion: reduce) { .pulse-ring { animation: none; } }
   </style>
 </head>
-<body class="min-h-screen pb-24 selection:bg-sky-500/30">
+<body class="min-h-screen pb-24">
 
-  <!-- Top Header -->
   <header class="sticky top-0 z-30 glass border-b border-slate-800/80 px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2.5">
       <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20" aria-hidden="true">
@@ -79,17 +240,16 @@
         <p class="text-[11px] text-slate-400 mt-0.5">Audiometric PSAP &amp; EQ Engine</p>
       </div>
     </div>
-    <button id="panicMuteBtn" onclick="togglePanicMute()" class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-semibold hover:bg-rose-500/25 active:scale-95 transition">
+    <button id="panicMuteBtn" onclick="togglePanicMute()" class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-semibold transition">
       MUTE
     </button>
   </header>
 
-  <!-- Navigation Tabs -->
   <nav class="max-w-xl mx-auto px-4 pt-3" aria-label="Main">
     <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
       <button onclick="switchTab('assist')" id="tab-assist" class="tab-btn tab-active py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 shadow transition">Live Assist</button>
-      <button onclick="switchTab('test')" id="tab-test" class="tab-btn py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">Hearing Test</button>
-      <button onclick="switchTab('profiles')" id="tab-profiles" class="tab-btn py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">Audiogram &amp; EQ</button>
+      <button onclick="switchTab('test')" id="tab-test" class="tab-btn py-2 rounded-lg text-xs font-semibold text-slate-400 transition">Hearing Test</button>
+      <button onclick="switchTab('profiles')" id="tab-profiles" class="tab-btn py-2 rounded-lg text-xs font-semibold text-slate-400 transition">Audiogram &amp; EQ</button>
     </div>
   </nav>
 
@@ -97,10 +257,8 @@
 
     <!-- ==================== TAB 1: LIVE ASSIST ==================== -->
     <section id="view-assist" class="space-y-4">
-
       <div id="micErrorBanner" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs leading-relaxed text-rose-200" role="alert"></div>
 
-      <!-- Hardware Mode Toggle -->
       <div class="glass rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-3 flex-wrap">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Output Hardware Mode</span>
@@ -117,7 +275,6 @@
         <p id="hardwareHint" class="text-[11px] text-slate-400 leading-relaxed">Best for real-time face-to-face conversation with zero echo.</p>
       </div>
 
-      <!-- Main Power Button & Live Visualizer -->
       <div class="glass rounded-2xl p-5 text-center space-y-4 relative overflow-hidden">
         <div class="flex items-center justify-between text-xs text-slate-400 gap-3 flex-wrap">
           <span>Active Profile: <strong id="activeProfileLabel" class="text-sky-400">Default Flat</strong></span>
@@ -126,7 +283,7 @@
 
         <div class="relative inline-flex items-center justify-center my-2">
           <div id="powerPulse" class="hidden absolute inset-0 rounded-full bg-sky-500/30 pulse-ring"></div>
-          <button id="powerToggleBtn" onclick="toggleAudioEngine()" class="relative w-24 h-24 rounded-full bg-slate-800 border-2 border-slate-700 flex flex-col items-center justify-center shadow-xl hover:border-sky-400 active:scale-95 transition" aria-label="Start or stop Live Assist">
+          <button id="powerToggleBtn" onclick="toggleAudioEngine()" class="relative w-24 h-24 rounded-full bg-slate-800 border-2 border-slate-700 flex flex-col items-center justify-center shadow-xl transition" aria-label="Start or stop Live Assist">
             <svg id="powerIcon" width="32" height="32" class="w-8 h-8 text-slate-300 transition" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 5.636a9 9 0 1012.728 0M12 3v9" />
             </svg>
@@ -138,14 +295,13 @@
 
         <div class="text-left">
           <label for="micSelect" class="block text-[11px] font-medium text-slate-400 mb-1">Microphone Input Source</label>
-          <select id="micSelect" onchange="restartIfRunning()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+          <select id="micSelect" onchange="restartIfRunning()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200">
             <option value="">Default Device Microphone</option>
           </select>
           <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">Live Assist needs microphone permission. Use wired headphones for the lowest delay and to avoid feedback.</p>
         </div>
       </div>
 
-      <!-- Real-Time DSP Controls -->
       <div class="glass rounded-2xl p-4 space-y-4">
         <div class="flex items-center justify-between gap-3 flex-wrap">
           <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Live DSP Controls</h2>
@@ -199,7 +355,6 @@
 
     <!-- ==================== TAB 2: HEARING TEST ==================== -->
     <section id="view-test" class="hidden space-y-4">
-
       <div id="testSetupCard" class="glass rounded-2xl p-5 space-y-4">
         <div class="space-y-1">
           <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Step 1 — Headphone Calibration</span>
@@ -214,10 +369,10 @@
             <p class="text-xs font-semibold text-white">1,000 Hz Reference Tone</p>
             <p class="text-[11px] text-slate-400">Both ears • Comfort calibration</p>
           </div>
-          <button id="calToneBtn" onclick="toggleCalibrationTone()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-sky-300 transition">Play Reference Tone</button>
+          <button id="calToneBtn" onclick="toggleCalibrationTone()" class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-semibold text-sky-300 transition">Play Reference Tone</button>
         </div>
 
-        <button onclick="startAudiometryTest()" class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-bold text-sm shadow-lg shadow-sky-500/20 hover:opacity-95 active:scale-95 transition">
+        <button onclick="startAudiometryTest()" class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-bold text-sm shadow-lg shadow-sky-500/20 transition">
           Begin Left &amp; Right Ear Test (2 Mins)
         </button>
       </div>
@@ -241,10 +396,10 @@
         <p class="text-xs text-slate-300">Listen closely. Tap the button below the moment you hear the faint pulsing tone.</p>
 
         <div class="grid grid-cols-1 gap-2.5 pt-1">
-          <button onclick="recordHeardTone()" class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base shadow-lg shadow-emerald-500/20 active:scale-95 transition">I HEAR IT</button>
+          <button onclick="recordHeardTone()" class="w-full py-4 rounded-2xl bg-emerald-500 text-slate-950 font-extrabold text-base shadow-lg shadow-emerald-500/20 transition">I HEAR IT</button>
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="boostTestStep()" class="py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-700">Still Can't Hear (+10 dB)</button>
-            <button onclick="abortTest()" class="py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-rose-400 hover:bg-slate-800">Cancel Test</button>
+            <button onclick="boostTestStep()" class="py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300">Still Can't Hear (+10 dB)</button>
+            <button onclick="abortTest()" class="py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-rose-400">Cancel Test</button>
           </div>
         </div>
       </div>
@@ -255,17 +410,15 @@
           <h3 class="text-base font-bold text-white">Hearing Profile Generated</h3>
         </div>
         <p class="text-xs text-slate-300 leading-relaxed">Your Left and Right ear frequency thresholds have been mapped to a Half-Gain compensation curve. Save this profile below to activate it in Live Assist.</p>
-        <div class="flex gap-2 flex-wrap sm:flex-nowrap">
-          <input type="text" id="newProfileName" placeholder="Profile name (e.g. Wired Earbuds)" class="flex-1 min-w-[180px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
-          <button onclick="saveCurrentTestProfile()" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs hover:bg-sky-400">Save &amp; Apply</button>
+        <div class="flex gap-2 flex-wrap">
+          <input type="text" id="newProfileName" placeholder="Profile name (e.g. Wired Earbuds)" class="flex-1 min-w-[180px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <button onclick="saveCurrentTestProfile()" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs">Save &amp; Apply</button>
         </div>
       </div>
-
     </section>
 
     <!-- ==================== TAB 3: AUDIOGRAM & EQ ==================== -->
     <section id="view-profiles" class="hidden space-y-4">
-
       <div class="glass rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-3 flex-wrap">
           <div>
@@ -293,7 +446,7 @@
                 <th class="py-1.5 text-rose-300">R Boost</th>
               </tr>
             </thead>
-            <tbody id="eqTableBody" class="divide-y divide-slate-800/60 text-slate-200"></tbody>
+            <tbody id="eqTableBody" class="divide-y text-slate-200"></tbody>
           </table>
         </div>
       </div>
@@ -301,10 +454,10 @@
       <div class="glass rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-3 flex-wrap">
           <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Saved Hearing Profiles</h3>
-          <button onclick="loadSampleMildLoss()" class="text-[11px] text-sky-400 hover:underline py-1">Load Demo High-Freq Loss</button>
+          <button onclick="loadSampleMildLoss()" class="text-[11px] text-sky-400 py-1" style="background:none;border:none;">Load Demo High-Freq Loss</button>
         </div>
         <div id="savedProfilesList" class="space-y-2"></div>
-        <p class="text-[11px] text-slate-500 leading-relaxed">Profiles are saved in this browser on this device.</p>
+        <p class="text-[11px] text-slate-500 leading-relaxed">Profiles are saved locally on this device.</p>
       </div>
 
       <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
@@ -314,14 +467,9 @@
 
   </main>
 
-
 <script>
-  // ==========================================
-  // 1. STATE & CONSTANTS
-  // ==========================================
   var FREQUENCIES = [250, 500, 1000, 2000, 4000, 8000];
   var FREQ_LABELS = ['250Hz', '500Hz', '1kHz', '2kHz', '4kHz', '8kHz'];
-
   var hardwareMode = 'wired';
   var isEngineRunning = false;
   var isPanicMuted = false;
@@ -329,7 +477,7 @@
   var currentProfile = {
     id: 'default',
     name: 'Default Flat',
-    left:  [10, 10, 10, 10, 10, 10],
+    left: [10, 10, 10, 10, 10, 10],
     right: [10, 10, 10, 10, 10, 10]
   };
 
@@ -340,9 +488,10 @@
         var parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length) return parsed;
       }
-    } catch (e) { /* storage unavailable in this context — fall back to defaults */ }
+    } catch (e) {}
     return null;
   }
+
   function persistProfiles() {
     try { localStorage.setItem('eartune_profiles', JSON.stringify(savedProfiles)); } catch (e) {}
   }
@@ -352,115 +501,147 @@
     { id: 'speech_boost', name: 'Crisp Speech (Mild High-Freq)', left: [10,10,15,25,40,45], right: [10,10,15,30,45,50] }
   ];
 
-  var audioCtx = null;
-  var micStream = null;
-  var sourceNode = null;
-  var highPassNode = null;
-  var notchNode = null;
-  var splitterNode = null;
-  var mergerNode = null;
-  var leftFilters = [];
-  var rightFilters = [];
-  var clarityFilter = null;
-  var compressorNode = null;
-  var masterGainNode = null;
-  var analyserNode = null;
-  var animFrameId = null;
+  var audioCtx = null, micStream = null, sourceNode = null;
+  var highPassNode = null, notchNode = null, mergerNode = null;
+  var leftFilters = [], rightFilters = [], clarityFilter = null;
+  var compressorNode = null, masterGainNode = null, analyserNode = null, animFrameId = null;
 
-  var mediaDestNode = null;
+  var keepAliveAudioEl = null, keepAliveOsc = null, fgListenerRegistered = false;
+  var FG_SERVICE_ID = 101, FG_SERVICE_TYPE_MICROPHONE = 128;
+  var FG_BTN_TOGGLE_MUTE = 1, FG_BTN_STOP = 2;
 
-  var calOsc = null;
-  var calGain = null;
-  var testActive = false;
-  var testSequence = [];
-  var testStepIndex = 0;
-  var currentTestDb = 5;
-  var testInterval = null;
+  var calOsc = null, calGain = null, testActive = false;
+  var testSequence = [], testStepIndex = 0, currentTestDb = 5, testInterval = null;
   var testResults = { left: [10,10,10,10,10,10], right: [10,10,10,10,10,10] };
 
-  // ==========================================
-  // 2. INITIALIZATION & UI NAVIGATION
-  // ==========================================
   window.addEventListener('DOMContentLoaded', function() {
     populateMicList();
     renderAudiogram();
     renderSavedProfiles();
     updateDSPParameters();
     drawIdleVisualizer();
-    setupMediaSessionHandlers();
+    initForegroundServiceListeners();
   });
 
-  // ==========================================
-  // 2b. MEDIA SESSION & CAPACITOR FOREGROUND SERVICE BRIDGE
-  // ==========================================
-  function setupMediaSessionHandlers() {
+  function ensureMediaSessionKeepAlive(ctx) {
+    if (!keepAliveAudioEl) {
+      keepAliveAudioEl = document.createElement('audio');
+      keepAliveAudioEl.setAttribute('playsinline', '');
+      keepAliveAudioEl.loop = true;
+      keepAliveAudioEl.volume = 0.01;
+      keepAliveAudioEl.style.display = 'none';
+      document.body.appendChild(keepAliveAudioEl);
+    }
+    if (ctx && !keepAliveAudioEl.srcObject) {
+      try {
+        var dest = ctx.createMediaStreamDestination();
+        var osc = ctx.createOscillator();
+        var silentGain = ctx.createGain();
+        osc.frequency.setValueAtTime(1, ctx.currentTime);
+        silentGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        osc.connect(silentGain);
+        silentGain.connect(dest);
+        osc.start();
+        keepAliveOsc = osc;
+        keepAliveAudioEl.srcObject = dest.stream;
+      } catch (e) {
+        keepAliveAudioEl.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+      }
+    }
+  }
+
+  function updateMediaSessionMetadata() {
     if (!('mediaSession' in navigator)) return;
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: 'EarTune Live Assist',
-        artist: 'Real-Time Hearing Compensation',
-        album: 'EarTune'
+        artist: 'Profile: ' + currentProfile.name,
+        album: 'EarTune PSAP'
       });
+    } catch (e) {}
+  }
+
+  function setupMediaSessionHandlers() {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      updateMediaSessionMetadata();
       navigator.mediaSession.setActionHandler('play', function() {
         if (!isEngineRunning) startAudioEngine();
+        else if (isPanicMuted) togglePanicMute();
       });
       navigator.mediaSession.setActionHandler('pause', function() {
+        if (isEngineRunning && !isPanicMuted) togglePanicMute();
+      });
+      navigator.mediaSession.setActionHandler('stop', function() {
         if (isEngineRunning) stopAudioEngine();
+      });
+      navigator.mediaSession.setActionHandler('nexttrack', function() {
+        if (!savedProfiles.length) return;
+        var curIdx = savedProfiles.findIndex(function(p) { return p.id === currentProfile.id; });
+        selectProfile((curIdx + 1) % savedProfiles.length);
       });
     } catch (e) {}
   }
 
   function setMediaSessionState(state) {
+    if (keepAliveAudioEl) {
+      if (state === 'playing') keepAliveAudioEl.play().catch(function() {});
+      else keepAliveAudioEl.pause();
+    }
     if ('mediaSession' in navigator) {
       try { navigator.mediaSession.playbackState = state; } catch (e) {}
     }
   }
 
-  // Capacitor Foreground Service Bridge
+  async function initForegroundServiceListeners() {
+    if (fgListenerRegistered) return;
+    var fg = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ForegroundService;
+    if (!fg || typeof fg.addListener !== 'function') return;
+    try {
+      await fg.addListener('buttonClicked', async function(event) {
+        var btnId = Number(event && event.buttonId);
+        if (btnId === FG_BTN_TOGGLE_MUTE) togglePanicMute();
+        else if (btnId === FG_BTN_STOP) await stopAudioEngine();
+      });
+      fgListenerRegistered = true;
+    } catch (e) { console.warn('Foreground service button listener skipped:', e); }
+  }
+
   async function startForegroundServiceSafe() {
     var fg = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ForegroundService;
     if (!fg) return;
     try {
-      if (typeof fg.requestPermissions === 'function') {
-        await fg.requestPermissions();
-      }
+      if (typeof fg.requestPermissions === 'function') await fg.requestPermissions();
       await fg.startForegroundService({
-        id: 101,
-        title: 'EarTune Live Assist Active',
-        body: 'Processing live audio in background',
+        id: FG_SERVICE_ID,
+        title: isPanicMuted ? 'EarTune Live Assist (Muted)' : 'EarTune Live Assist Active',
+        body: isPanicMuted ? 'Audio muted — tap Unmute to resume' : ('Profile: ' + currentProfile.name),
         smallIcon: 'ic_stat_name',
-        serviceType: 128 // FOREGROUND_SERVICE_TYPE_MICROPHONE
+        serviceType: FG_SERVICE_TYPE_MICROPHONE,
+        buttons: [
+          { id: FG_BTN_TOGGLE_MUTE, title: isPanicMuted ? 'Unmute' : 'Mute' },
+          { id: FG_BTN_STOP, title: 'Stop' }
+        ]
       });
-    } catch (e) {
-      console.warn('Foreground service start skipped:', e);
-    }
+    } catch (e) { console.warn('Foreground service start skipped:', e); }
   }
 
   async function stopForegroundServiceSafe() {
     var fg = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ForegroundService;
     if (!fg) return;
-    try {
-      await fg.stopForegroundService();
-    } catch (e) {
-      console.warn('Foreground service stop skipped:', e);
-    }
+    try { await fg.stopForegroundService(); } catch (e) {}
   }
 
   function switchTab(tab) {
     ['assist', 'test', 'profiles'].forEach(function(t) {
       var view = document.getElementById('view-' + t);
-      /* Set display directly as well as the class: the class alone
-         depends on the Tailwind CDN, and when that fails every
-         section stays visible on one long page. */
       view.style.display = (t === tab) ? '' : 'none';
       view.classList.toggle('hidden', t !== tab);
       var btn = document.getElementById('tab-' + t);
       btn.classList.toggle('tab-active', t === tab);
-      if (t === tab) {
-        btn.className = 'tab-btn tab-active py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 shadow transition';
-      } else {
-        btn.className = 'tab-btn py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
-      }
+      btn.className = (t === tab)
+        ? 'tab-btn tab-active py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 shadow transition'
+        : 'tab-btn py-2 rounded-lg text-xs font-semibold text-slate-400 transition';
     });
     if (tab === 'profiles') { renderAudiogram(); renderSavedProfiles(); }
   }
@@ -470,9 +651,7 @@
     el.textContent = msg;
     el.classList.remove('hidden');
   }
-  function hideMicError() {
-    document.getElementById('micErrorBanner').classList.add('hidden');
-  }
+  function hideMicError() { document.getElementById('micErrorBanner').classList.add('hidden'); }
 
   async function populateMicList() {
     try {
@@ -488,7 +667,7 @@
         select.appendChild(opt);
       });
       select.value = currentVal;
-    } catch (e) { console.warn('Mic enumeration skipped until permission granted.'); }
+    } catch (e) {}
   }
 
   function setHardwareMode(mode) {
@@ -516,16 +695,14 @@
     updateDSPParameters();
   }
 
-  // ==========================================
-  // 3. HALF-GAIN COMPENSATION & DSP ENGINE
-  // ==========================================
   function computeCompensationGain(thresholdDb) {
     var excessLoss = Math.max(0, thresholdDb - 15);
     return Math.min(24, Math.round(excessLoss * 0.55 * 10) / 10);
   }
 
   async function toggleAudioEngine() {
-    if (isEngineRunning) { await stopAudioEngine(); } else { await startAudioEngine(); }
+    if (isEngineRunning) await stopAudioEngine();
+    else await startAudioEngine();
   }
 
   async function startAudioEngine() {
@@ -538,20 +715,6 @@
       if (testActive) abortTest();
       if (calOsc) toggleCalibrationTone();
 
-      var deviceId = document.getElementById('micSelect').value;
-      var constraints = {
-        audio: {
-          deviceId: deviceId ? { exact: deviceId } : undefined,
-          echoCancellation: hardwareMode === 'bluetooth',
-          noiseSuppression: true,
-          autoGainControl: false
-        }
-      };
-
-      micStream = await navigator.mediaDevices.getUserMedia(constraints);
-      populateMicList();
-
-      // Reuse an existing context (e.g. from calibration) if present
       if (audioCtx && audioCtx.state === 'closed') audioCtx = null;
       if (!audioCtx) {
         try { audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); }
@@ -559,8 +722,18 @@
       }
       if (audioCtx.state === 'suspended') { try { await audioCtx.resume(); } catch(e3) {} }
 
-      sourceNode = audioCtx.createMediaStreamSource(micStream);
+      var deviceId = document.getElementById('micSelect').value;
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          deviceId: deviceId ? { exact: deviceId } : undefined,
+          echoCancellation: hardwareMode === 'bluetooth',
+          noiseSuppression: true,
+          autoGainControl: false
+        }
+      });
+      populateMicList();
 
+      sourceNode = audioCtx.createMediaStreamSource(micStream);
       highPassNode = audioCtx.createBiquadFilter();
       highPassNode.type = 'highpass';
 
@@ -574,7 +747,6 @@
       clarityFilter.frequency.value = 3000;
       clarityFilter.Q.value = 1.1;
 
-      splitterNode = audioCtx.createChannelSplitter(2);
       mergerNode = audioCtx.createChannelMerger(2);
 
       leftFilters = FREQUENCIES.map(function(freq) {
@@ -588,18 +760,12 @@
         return f;
       });
 
-      var prevL = splitterNode;
-      leftFilters.forEach(function(f, i) {
-        if (i === 0) prevL.connect(f, 0); else prevL.connect(f);
-        prevL = f;
-      });
+      var prevL = clarityFilter;
+      leftFilters.forEach(function(f) { prevL.connect(f); prevL = f; });
       prevL.connect(mergerNode, 0, 0);
 
-      var prevR = splitterNode;
-      rightFilters.forEach(function(f, i) {
-        if (i === 0) prevR.connect(f, 0); else prevR.connect(f);
-        prevR = f;
-      });
+      var prevR = clarityFilter;
+      rightFilters.forEach(function(f) { prevR.connect(f); prevR = f; });
       prevR.connect(mergerNode, 0, 1);
 
       compressorNode = audioCtx.createDynamicsCompressor();
@@ -610,27 +776,22 @@
       sourceNode.connect(highPassNode);
       highPassNode.connect(notchNode);
       notchNode.connect(clarityFilter);
-      clarityFilter.connect(splitterNode);
       mergerNode.connect(compressorNode);
       compressorNode.connect(masterGainNode);
       masterGainNode.connect(analyserNode);
       masterGainNode.connect(audioCtx.destination);
-      // Also route to a MediaStreamDestination feeding the page's media playback,
-      // which helps the OS treat this as active audio when other apps are in front.
-      try {
-        mediaDestNode = audioCtx.createMediaStreamDestination();
-        masterGainNode.connect(mediaDestNode);
-      } catch(e) { mediaDestNode = null; }
 
       isEngineRunning = true;
+      ensureMediaSessionKeepAlive(audioCtx);
+      setupMediaSessionHandlers();
+      setMediaSessionState(isPanicMuted ? 'paused' : 'playing');
       await startForegroundServiceSafe();
-      setMediaSessionState('playing');
       updateDSPParameters();
       updatePowerUI(true);
       drawVisualizer();
     } catch (err) {
       console.error(err);
-      showMicError('Microphone permission is required for Live Assist. Please allow mic access and try again. If you denied it, enable the microphone for this site in your browser settings, then tap START.');
+      showMicError('Microphone permission is required for Live Assist. Please allow mic access and try again. If you denied it, enable the microphone for EarTune in Android App Settings, then tap START.');
       isEngineRunning = false;
       updatePowerUI(false);
     }
@@ -641,10 +802,9 @@
     if (micStream) micStream.getTracks().forEach(function(t){ t.stop(); });
     micStream = null;
     isEngineRunning = false;
-    setMediaSessionState('paused');
+    setMediaSessionState('none');
     await stopForegroundServiceSafe();
-    // Keep audioCtx alive so the hearing test / calibration can reuse it; suspend instead of close
-    if (audioCtx && audioCtx.state === 'running') { audioCtx.suspend(); }
+    if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
     updatePowerUI(false);
     drawIdleVisualizer();
   }
@@ -697,14 +857,17 @@
 
   function togglePanicMute() {
     isPanicMuted = !isPanicMuted;
-    if ('mediaSession' in navigator && isEngineRunning) { try { navigator.mediaSession.playbackState = isPanicMuted ? 'paused' : 'playing'; } catch(e) {} }
+    if (isEngineRunning) {
+      setMediaSessionState(isPanicMuted ? 'paused' : 'playing');
+      startForegroundServiceSafe();
+    }
     var btn = document.getElementById('panicMuteBtn');
     if (isPanicMuted) {
       btn.textContent = 'MUTED';
       btn.className = 'px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold shadow-lg shadow-rose-600/30 transition';
     } else {
       btn.textContent = 'MUTE';
-      btn.className = 'px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-semibold hover:bg-rose-500/25 transition';
+      btn.className = 'px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-semibold transition';
     }
     updateDSPParameters();
   }
@@ -725,7 +888,7 @@
       status.textContent = 'LIVE DSP ON';
       status.className = 'mono text-emerald-400 font-bold';
     } else {
-      btn.className = 'relative w-24 h-24 rounded-full bg-slate-800 border-2 border-slate-700 flex flex-col items-center justify-center shadow-xl hover:border-sky-400 transition';
+      btn.className = 'relative w-24 h-24 rounded-full bg-slate-800 border-2 border-slate-700 flex flex-col items-center justify-center shadow-xl transition';
       icon.className = 'w-8 h-8 text-slate-300 transition';
       label.textContent = 'START';
       label.className = 'text-[11px] font-bold tracking-wider uppercase mt-1 text-slate-300';
@@ -770,9 +933,6 @@
     render();
   }
 
-  // ==========================================
-  // 4. PURE-TONE AUDIOMETRY HEARING TEST
-  // ==========================================
   function ensureAudioCtx() {
     if (!audioCtx || audioCtx.state === 'closed') {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -931,18 +1091,15 @@
   function saveCurrentTestProfile() {
     var nameInput = document.getElementById('newProfileName').value.trim();
     if (nameInput) currentProfile.name = nameInput;
-    // Avoid duplicating the same id if saved twice
     savedProfiles = savedProfiles.filter(function(p){ return p.id !== currentProfile.id; });
     savedProfiles.unshift({ id: currentProfile.id, name: currentProfile.name, left: currentProfile.left.slice(), right: currentProfile.right.slice() });
     persistProfiles();
     document.getElementById('activeProfileLabel').textContent = currentProfile.name;
+    updateMediaSessionMetadata();
     renderSavedProfiles();
     switchTab('assist');
   }
 
-  // ==========================================
-  // 5. AUDIOGRAM SVG & PROFILE MANAGEMENT
-  // ==========================================
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
   }
@@ -958,14 +1115,14 @@
     for (var db = 0; db <= 80; db += 20) {
       var y = padT + (db / 80) * h;
       html += '<line x1="' + padL + '" y1="' + y + '" x2="' + (padL + w) + '" y2="' + y + '" stroke="#1e293b" stroke-width="1" />';
-      html += '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" fill="#64748b" font-size="10" text-anchor="end" font-family="JetBrains Mono">' + db + '</text>';
+      html += '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" fill="#64748b" font-size="10" text-anchor="end" font-family="monospace">' + db + '</text>';
     }
     html += '<rect x="' + padL + '" y="' + padT + '" width="' + w + '" height="' + ((20/80)*h) + '" fill="#10b981" fill-opacity="0.07" />';
 
     var xCoords = FREQUENCIES.map(function(_, i){ return padL + (i / (FREQUENCIES.length - 1)) * w; });
     xCoords.forEach(function(x, i) {
       html += '<line x1="' + x + '" y1="' + padT + '" x2="' + x + '" y2="' + (padT + h) + '" stroke="#1e293b" stroke-width="1" />';
-      html += '<text x="' + x + '" y="' + (padT + h + 16) + '" fill="#94a3b8" font-size="10" text-anchor="middle" font-family="JetBrains Mono">' + FREQ_LABELS[i] + '</text>';
+      html += '<text x="' + x + '" y="' + (padT + h + 16) + '" fill="#94a3b8" font-size="10" text-anchor="middle" font-family="monospace">' + FREQ_LABELS[i] + '</text>';
     });
 
     var leftPts = currentProfile.left.map(function(db, i){ return xCoords[i] + ',' + (padT + (db / 80) * h); }).join(' ');
@@ -1010,7 +1167,7 @@
         '</div>' +
         '<div class="flex items-center gap-2 shrink-0">' +
           '<button onclick="selectProfile(' + idx + ')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ' + (isSelected ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300') + '">' + (isSelected ? 'Active' : 'Use') + '</button>' +
-          (p.id !== 'default' ? '<button onclick="deleteProfile(' + idx + ')" aria-label="Delete profile" class="text-slate-500 hover:text-rose-400 text-sm px-2 py-1">✕</button>' : '') +
+          (p.id !== 'default' ? '<button onclick="deleteProfile(' + idx + ')" aria-label="Delete profile" class="text-slate-500 text-sm px-2 py-1" style="background:none;border:none;">✕</button>' : '') +
         '</div>' +
       '</div>';
     }).join('');
@@ -1021,6 +1178,8 @@
     var p = savedProfiles[idx];
     currentProfile = { id: p.id, name: p.name, left: p.left.slice(), right: p.right.slice() };
     document.getElementById('activeProfileLabel').textContent = currentProfile.name;
+    updateMediaSessionMetadata();
+    if (isEngineRunning) startForegroundServiceSafe();
     renderAudiogram();
     renderSavedProfiles();
     updateDSPParameters();
@@ -1043,13 +1202,13 @@
     savedProfiles.unshift({ id: currentProfile.id, name: currentProfile.name, left: currentProfile.left.slice(), right: currentProfile.right.slice() });
     persistProfiles();
     document.getElementById('activeProfileLabel').textContent = currentProfile.name;
+    updateMediaSessionMetadata();
+    if (isEngineRunning) startForegroundServiceSafe();
     renderAudiogram();
     renderSavedProfiles();
     updateDSPParameters();
   }
 
-  /* Force the correct starting tab on load, so the test/audiogram
-     sections are hidden even if the Tailwind CDN never applies. */
   switchTab('assist');
 </script>
 </body>
