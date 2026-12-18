@@ -84,7 +84,7 @@
     /* Pill Navigation */
     .pill-nav {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 6px;
       padding: 6px;
       border-radius: 9999px;
@@ -336,6 +336,7 @@
     <div class="pill-nav">
       <button onclick="switchTab('assist')" id="tab-assist" class="tab-btn tab-active">Live Assist</button>
       <button onclick="switchTab('test')" id="tab-test" class="tab-btn">Hearing Test</button>
+      <button onclick="switchTab('eq')" id="tab-eq" class="tab-btn">EQ</button>
       <button onclick="switchTab('profiles')" id="tab-profiles" class="tab-btn">Audiogram</button>
     </div>
   </nav>
@@ -386,9 +387,10 @@
 
         <div style="text-align:left;">
           <label for="micSelect" style="display:block;font-size:12px;font-weight:600;color:#cbd5e1;margin-bottom:6px;">Microphone Pickup</label>
-          <select id="micSelect" onchange="restartIfRunning()" class="bubble-select">
-            <option value="">Phone Built-in Microphone</option>
+          <select id="micSelect" onchange="onMicSelectChange()" class="bubble-select">
+            <option value="">Phone Built-in Microphone (Auto)</option>
           </select>
+          <p id="activeMicLabel" style="font-size:11.5px;color:#94a3b8;margin-top:6px;">Mic choice is saved and used next time you tap START.</p>
         </div>
       </div>
 
@@ -466,10 +468,31 @@
           </label>
         </div>
 
+      </div>
+    </section>
+
+
+    <!-- ==================== TAB: MANUAL EQ ==================== -->
+    <section id="view-eq" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+      <div class="bubble-card" style="padding:20px 18px;display:flex;flex-direction:column;gap:18px;">
+        <div>
+          <h2 style="font-size:16px;font-weight:800;color:#ffffff;">Equalizer</h2>
+          <p style="font-size:12px;color:#94a3b8;margin-top:3px;">Fine-tune on top of the profile EQ. Changes apply live while Live Assist runs.</p>
+        </div>
+        <div>
+          <p style="font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:8px;">Presets</p>
+          <div id="eqPresetBtns" class="grid grid-cols-3 gap-2"></div>
+        </div>
+        <div>
+          <p style="font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:8px;">My Saved Settings</p>
+          <div id="eqCustomSlots" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <p style="font-size:11.5px;color:#94a3b8;margin-top:8px;">Dial in something comfortable, tap Save on a slot, tap Load anytime to bring it back.</p>
+        </div>
+
         <!-- Manual 10-Band EQ -->
         <div class="bubble-subcard" style="padding:14px;">
           <div class="flex justify-between items-center" style="margin-bottom:4px;">
-            <span style="font-size:13px;font-weight:700;color:#f1f5f9;">4. Manual 10-Band EQ</span>
+            <span style="font-size:13px;font-weight:700;color:#f1f5f9;">Manual 10-Band EQ</span>
             <button onclick="resetManualEq()" class="pill-choice" style="min-height:32px;padding:4px 12px;font-size:11.5px;">Reset Flat</button>
           </div>
           <p style="font-size:11.5px;color:#94a3b8;margin-bottom:10px;">Fine-tune on top of the profile EQ. Center is flat, right boosts, left cuts.</p>
@@ -691,6 +714,57 @@
     if (el) el.textContent = (manualEqGains[idx] >= 0 ? '+' : '') + manualEqGains[idx] + ' dB';
     updateDSPParameters();
   }
+  var EQ_PRESETS = [
+    { name: 'Flat', gains: [0,0,0,0,0,0,0,0,0,0] },
+    { name: 'Speech Clarity', gains: [-4,-3,-1,0,2,4,6,6,4,2] },
+    { name: 'Warm', gains: [4,4,3,2,1,0,-1,-2,-2,-3] },
+    { name: 'Bright', gains: [-2,-1,0,1,2,3,4,6,7,6] },
+    { name: 'TV Dialogue', gains: [-5,-4,-2,0,3,5,6,5,3,1] },
+    { name: 'Softer / Less Harsh', gains: [1,1,1,0,0,-1,-3,-5,-6,-6] }
+  ];
+  var eqCustomSlots = loadEqCustomSlots();
+  function loadEqCustomSlots() {
+    try {
+      var raw = localStorage.getItem('eartune_eq_slots');
+      if (raw) { var a = JSON.parse(raw); if (Array.isArray(a)) return [a[0]||null, a[1]||null, a[2]||null]; }
+    } catch (e) {}
+    return [null, null, null];
+  }
+  function persistEqCustomSlots() { try { localStorage.setItem('eartune_eq_slots', JSON.stringify(eqCustomSlots)); } catch (e) {} }
+  function applyEqGains(gains) {
+    manualEqGains = gains.slice(0,10).map(function(v){ return Math.max(-12, Math.min(12, Number(v) || 0)); });
+    while (manualEqGains.length < 10) manualEqGains.push(0);
+    persistManualEq();
+    renderManualEqSliders();
+    renderEqPresets();
+    renderEqCustomSlots();
+    updateDSPParameters();
+  }
+  function applyEqPreset(idx) { applyEqGains(EQ_PRESETS[idx].gains); }
+  function saveEqSlot(idx) {
+    eqCustomSlots[idx] = manualEqGains.slice();
+    persistEqCustomSlots();
+    renderEqCustomSlots();
+  }
+  function loadEqSlot(idx) { if (eqCustomSlots[idx]) applyEqGains(eqCustomSlots[idx]); }
+  function renderEqPresets() {
+    var host = document.getElementById('eqPresetBtns');
+    if (!host) return;
+    host.innerHTML = EQ_PRESETS.map(function(pr, idx) {
+      return '<button onclick="applyEqPreset(' + idx + ')" class="pill-choice" style="min-height:44px;font-size:12px;padding:6px 4px;">' + pr.name + '</button>';
+    }).join('');
+  }
+  function renderEqCustomSlots() {
+    var host = document.getElementById('eqCustomSlots');
+    if (!host) return;
+    host.innerHTML = eqCustomSlots.map(function(slot, idx) {
+      var label = slot ? ('Custom ' + (idx+1) + ' — saved') : ('Custom ' + (idx+1) + ' — empty');
+      return '<div style="display:flex;align-items:center;gap:8px;">' +
+        '<span style="flex:1;font-size:12.5px;font-weight:700;color:#e2e8f0;">' + label + '</span>' +
+        '<button onclick="loadEqSlot(' + idx + ')" class="pill-choice" style="min-height:38px;padding:6px 16px;font-size:12px;' + (slot ? '' : 'opacity:0.4;') + '">Load</button>' +
+        '<button onclick="saveEqSlot(' + idx + ')" class="pill-choice" style="min-height:38px;padding:6px 16px;font-size:12px;">Save</button></div>';
+    }).join('');
+  }
   function resetManualEq() {
     manualEqGains = [0,0,0,0,0,0,0,0,0,0];
     persistManualEq();
@@ -909,7 +983,7 @@
   }
 
   function switchTab(tab) {
-    ['assist', 'test', 'profiles'].forEach(function(t) {
+    ['assist', 'test', 'eq', 'profiles'].forEach(function(t) {
       var view = document.getElementById('view-' + t);
       view.style.display = (t === tab) ? 'flex' : 'none';
       view.classList.toggle('hidden', t !== tab);
@@ -942,26 +1016,65 @@
     return nonBt ? nonBt.deviceId : '';
   }
 
+  function friendlyMicLabel(d, idx) {
+    var label = String(d.label || '');
+    var low = label.toLowerCase();
+    if (d.deviceId === 'default') return 'Default Microphone';
+    if (d.deviceId === 'communications') return 'Communications Microphone';
+    if (low.indexOf('speakerphone') !== -1) return 'Speakerphone Mic';
+    if (isBluetoothMicLabel(label)) return label + ' (Bluetooth)';
+    if (low.indexOf('built-in') !== -1 || low.indexOf('internal') !== -1 || low.indexOf('bottom') !== -1) return 'Phone Built-in Microphone';
+    return label || ('Microphone ' + (idx + 1));
+  }
+
   async function populateMicList() {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
       var devices = await navigator.mediaDevices.enumerateDevices();
       var select = document.getElementById('micSelect');
-      var currentVal = select.value;
-      select.innerHTML = '<option value="">Phone Built-in Microphone</option>';
-      devices.filter(function(d){ return d.kind === 'audioinput'; }).forEach(function(d, idx) {
+      var saved = '';
+      try { saved = localStorage.getItem('eartune_mic_id') || ''; } catch (e) {}
+      var currentVal = select.value || saved;
+      var inputs = devices.filter(function(d){ return d.kind === 'audioinput'; });
+      var seen = {};
+      select.innerHTML = '<option value="">Phone Built-in Microphone (Auto)</option>';
+      inputs.forEach(function(d, idx) {
+        if (!d.deviceId || seen[d.deviceId]) return;
+        seen[d.deviceId] = true;
         var opt = document.createElement('option');
         opt.value = d.deviceId;
-        opt.textContent = d.label || ('Microphone ' + (idx + 1));
+        opt.textContent = friendlyMicLabel(d, idx);
         select.appendChild(opt);
       });
-      if (hardwareMode === 'bluetooth') {
-        var phoneMic = findBuiltInPhoneMicId(devices);
-        if (phoneMic) select.value = phoneMic;
-      } else {
-        select.value = currentVal;
+      var activeId = '';
+      if (micStream) {
+        var t = micStream.getAudioTracks()[0];
+        if (t && t.getSettings) activeId = t.getSettings().deviceId || '';
       }
+      if (activeId && seen[activeId]) select.value = activeId;
+      else if (currentVal && seen[currentVal]) select.value = currentVal;
+      else if (hardwareMode === 'bluetooth') {
+        var phoneMic = findBuiltInPhoneMicId(devices);
+        if (phoneMic && seen[phoneMic]) select.value = phoneMic;
+      }
+      updateActiveMicLabel();
     } catch (e) {}
+  }
+
+  function updateActiveMicLabel() {
+    var el = document.getElementById('activeMicLabel');
+    if (!el) return;
+    if (micStream && isEngineRunning) {
+      var t = micStream.getAudioTracks()[0];
+      el.textContent = 'Listening through: ' + (t && t.label ? t.label : 'phone microphone');
+    } else {
+      el.textContent = 'Mic choice is saved and used next time you tap START.';
+    }
+  }
+
+  function onMicSelectChange() {
+    try { localStorage.setItem('eartune_mic_id', document.getElementById('micSelect').value || ''); } catch (e) {}
+    restartIfRunning();
   }
 
   async function setHardwareMode(mode) {
@@ -1086,6 +1199,7 @@
       }
 
       populateMicList();
+      updateActiveMicLabel();
 
       sourceNode = audioCtx.createMediaStreamSource(micStream);
 
