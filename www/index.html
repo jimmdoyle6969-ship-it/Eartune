@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1120" />
+  <meta name="theme-color" content="#05070f" />
   <meta name="color-scheme" content="dark" />
   <link rel="icon" href="data:," />
   <title>EarTune — Audiometric Hearing Assistant</title>
@@ -267,6 +267,49 @@
     }
     .pulse-ring { animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite; }
     @media (prefers-reduced-motion: reduce) { .pulse-ring { animation: none; } }
+
+    /* ===== Sexy UI layer ===== */
+    body { background: #05070f; }
+    body::before, body::after { content:""; position:fixed; inset:-20%; z-index:-1; pointer-events:none; }
+    body::before { background:
+      radial-gradient(42% 34% at 18% 8%, rgba(56,189,248,.34), transparent 70%),
+      radial-gradient(38% 32% at 88% 16%, rgba(217,70,239,.26), transparent 70%),
+      radial-gradient(46% 38% at 55% 96%, rgba(99,102,241,.30), transparent 72%),
+      radial-gradient(30% 26% at 8% 72%, rgba(45,212,191,.18), transparent 70%);
+      animation: auroraDrift 18s ease-in-out infinite alternate; }
+    body::after { background: radial-gradient(120% 90% at 50% 0%, transparent 55%, rgba(0,0,0,.55) 100%); }
+    @keyframes auroraDrift { from { transform: translate3d(-2%,-1%,0) scale(1); } to { transform: translate3d(2%,2%,0) scale(1.08); } }
+    @media (prefers-reduced-motion: reduce) { body::before { animation:none; } }
+    header.sticky { background: rgba(5,8,18,.62); border-bottom:1px solid rgba(255,255,255,.08); box-shadow:0 10px 40px rgba(0,0,0,.35); }
+    header h1 { font-size:21px !important; letter-spacing:-.03em; }
+    .bubble-card { background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.035) 42%, rgba(15,23,42,.55));
+      border:1px solid rgba(255,255,255,.14); border-top-color:rgba(255,255,255,.28); border-radius:32px;
+      box-shadow:0 24px 50px -18px rgba(0,0,0,.75), 0 0 0 1px rgba(56,189,248,.05), inset 0 1px 0 rgba(255,255,255,.14); }
+    .bubble-subcard { background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(2,6,23,.42));
+      border:1px solid rgba(255,255,255,.10); border-radius:24px; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+    .pill-nav { background:rgba(2,6,23,.66); border-color:rgba(255,255,255,.12); box-shadow:0 14px 34px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.10); }
+    .tab-btn { font-size:14px; }
+    .tab-btn.tab-active { background:linear-gradient(120deg,#22d3ee,#38bdf8 38%,#818cf8 72%,#e879f9);
+      box-shadow:0 8px 24px rgba(56,189,248,.45), 0 4px 18px rgba(217,70,239,.30), inset 0 1px 0 rgba(255,255,255,.45); }
+    .pill-choice { background:linear-gradient(160deg, rgba(255,255,255,.09), rgba(15,23,42,.55)); border-color:rgba(255,255,255,.14); }
+    .pill-choice.active { background:linear-gradient(120deg, rgba(34,211,238,.30), rgba(129,140,248,.30), rgba(232,121,249,.24));
+      border-color:rgba(125,211,252,.85); box-shadow:0 8px 22px rgba(56,189,248,.28), inset 0 1px 0 rgba(255,255,255,.25); }
+    .orb-btn { width:148px; height:148px; border:2px solid rgba(255,255,255,.20);
+      background: radial-gradient(circle at 32% 26%, #475569 0%, #1e293b 55%, #020617 100%);
+      box-shadow:0 22px 44px rgba(0,0,0,.70), 0 0 42px rgba(56,189,248,.16), inset 0 4px 10px rgba(255,255,255,.18), inset 0 -14px 24px rgba(0,0,0,.55); }
+    .orb-btn.orb-active { background: radial-gradient(circle at 32% 24%, #a5f3fc 0%, #22d3ee 34%, #6366f1 72%, #c026d3 108%);
+      border-color:rgba(255,255,255,.75);
+      box-shadow:0 22px 50px rgba(56,189,248,.45), 0 0 64px rgba(99,102,241,.55), 0 0 110px rgba(217,70,239,.30), inset 0 4px 12px rgba(255,255,255,.55); }
+    input[type="range"] { height:14px; background:linear-gradient(90deg, rgba(34,211,238,.35), rgba(99,102,241,.35), rgba(232,121,249,.35)); border-color:rgba(255,255,255,.14); }
+    input[type="range"]::-webkit-slider-thumb { width:30px; height:30px; background:linear-gradient(135deg,#a5f3fc,#38bdf8 45%,#e879f9);
+      box-shadow:0 6px 18px rgba(56,189,248,.55), 0 0 18px rgba(217,70,239,.35); }
+    .switch-slider { background:rgba(2,6,23,.75); }
+    .switch-wrap input:checked + .switch-slider { background:linear-gradient(120deg,#22d3ee,#818cf8,#e879f9); border-color:rgba(255,255,255,.55);
+      box-shadow:0 0 18px rgba(99,102,241,.55); }
+    .bubble-select, .bubble-input { background:rgba(2,6,23,.66); border-color:rgba(255,255,255,.16); border-radius:20px; }
+    .bubble-select:focus, .bubble-input:focus { border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.25); }
+    #visualizerCanvas { border-radius:24px !important; box-shadow: inset 0 0 32px rgba(56,189,248,.18), 0 10px 28px rgba(0,0,0,.45); }
+    button { -webkit-tap-highlight-color:transparent; }
   </style>
 </head>
 <body>
@@ -285,9 +328,6 @@
           <p style="font-size:11.5px;color:#94a3b8;margin-top:2px;">Personal Hearing Assistant</p>
         </div>
       </div>
-      <button id="panicMuteBtn" onclick="togglePanicMute()" style="padding:8px 16px;border-radius:9999px;background:rgba(244,63,94,0.16);border:1.5px solid rgba(244,63,94,0.45);color:#fda4af;font-size:12px;font-weight:800;letter-spacing:0.04em;transition:all 0.2s;">
-        MUTE
-      </button>
     </div>
   </header>
 
@@ -360,7 +400,7 @@
             <p style="font-size:11.5px;color:#94a3b8;">Adjust loudness and speech crispness</p>
           </div>
           <label class="flex items-center gap-2 cursor-pointer" style="background:rgba(15,23,42,0.7);padding:6px 12px;border-radius:9999px;border:1px solid rgba(255,255,255,0.08);">
-            <span style="font-size:11.5px;font-weight:700;color:#cbd5e1;">Use EQ</span>
+            <span style="font-size:11.5px;font-weight:700;color:#cbd5e1;">Profile EQ</span>
             <span class="switch-wrap" style="width:42px;height:24px;">
               <input type="checkbox" id="applyAudiogramChk" checked onchange="updateDSPParameters()" />
               <span class="switch-slider"></span>
@@ -424,6 +464,16 @@
             <input type="checkbox" id="notchChk" onchange="updateDSPParameters()" aria-label="Anti-Squeal Guard" />
             <span class="switch-slider"></span>
           </label>
+        </div>
+
+        <!-- Manual 10-Band EQ -->
+        <div class="bubble-subcard" style="padding:14px;">
+          <div class="flex justify-between items-center" style="margin-bottom:4px;">
+            <span style="font-size:13px;font-weight:700;color:#f1f5f9;">4. Manual 10-Band EQ</span>
+            <button onclick="resetManualEq()" class="pill-choice" style="min-height:32px;padding:4px 12px;font-size:11.5px;">Reset Flat</button>
+          </div>
+          <p style="font-size:11.5px;color:#94a3b8;margin-bottom:10px;">Fine-tune on top of the profile EQ. Center is flat, right boosts, left cuts.</p>
+          <div id="manualEqSliders" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
       </div>
     </section>
@@ -492,6 +542,7 @@
           <input type="text" id="newProfileName" placeholder="Profile name (e.g. My Earbuds)" class="bubble-input flex-1 min-w-[180px]" />
           <button onclick="saveCurrentTestProfile()" style="min-height:44px;padding:0 20px;border-radius:9999px;border:none;background:linear-gradient(135deg,#38bdf8,#6366f1);color:#ffffff;font-weight:800;font-size:13px;">Save &amp; Use</button>
         </div>
+        <button onclick="startAudiometryTest()" class="pill-choice" style="min-height:44px;font-size:13px;">Retake Test</button>
       </div>
     </section>
 
@@ -567,7 +618,6 @@
   var NR_THRESHOLD = 115;
   var hardwareMode = 'wired';
   var isEngineRunning = false;
-  var isPanicMuted = false;
 
   // Call & Audio Interruption Auto-Resume State
   var userWantsEngineActive = false;
@@ -611,12 +661,48 @@
   var audioCtx = null, micStream = null, sourceNode = null;
   var highPassNode = null, lowPassNode = null, notchNode = null, mergerNode = null;
   var leftFilters = [], rightFilters = [], clarityFilter = null;
+  var MANUAL_EQ_FREQS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+  var MANUAL_EQ_LABELS = ['31Hz','62Hz','125Hz','250Hz','500Hz','1kHz','2kHz','4kHz','8kHz','16kHz'];
+  var manualEqFilters = [];
+  var manualEqGains = loadManualEqGains();
+  function loadManualEqGains() {
+    try {
+      var raw = localStorage.getItem('eartune_manual_eq');
+      if (raw) { var a = JSON.parse(raw); if (Array.isArray(a) && a.length === 10) return a.map(function(v){ return Math.max(-12, Math.min(12, Number(v) || 0)); }); }
+    } catch (e) {}
+    return [0,0,0,0,0,0,0,0,0,0];
+  }
+  function persistManualEq() { try { localStorage.setItem('eartune_manual_eq', JSON.stringify(manualEqGains)); } catch (e) {} }
+  function renderManualEqSliders() {
+    var host = document.getElementById('manualEqSliders');
+    if (!host) return;
+    host.innerHTML = MANUAL_EQ_FREQS.map(function(freq, idx) {
+      var v = manualEqGains[idx];
+      return '<div style="display:flex;align-items:center;gap:10px;">' +
+        '<span class="mono" style="width:52px;font-size:11px;font-weight:700;color:#cbd5e1;">' + MANUAL_EQ_LABELS[idx] + '</span>' +
+        '<input type="range" min="-12" max="12" step="1" value="' + v + '" style="flex:1;" aria-label="Manual EQ ' + MANUAL_EQ_LABELS[idx] + '" oninput="setManualEqBand(' + idx + ', this.value)" />' +
+        '<span id="manualEqVal' + idx + '" class="badge-pill mono" style="width:52px;text-align:center;background:rgba(56,189,248,0.18);color:#7dd3fc;">' + (v >= 0 ? '+' : '') + v + ' dB</span></div>';
+    }).join('');
+  }
+  function setManualEqBand(idx, value) {
+    manualEqGains[idx] = Math.max(-12, Math.min(12, Number(value) || 0));
+    persistManualEq();
+    var el = document.getElementById('manualEqVal' + idx);
+    if (el) el.textContent = (manualEqGains[idx] >= 0 ? '+' : '') + manualEqGains[idx] + ' dB';
+    updateDSPParameters();
+  }
+  function resetManualEq() {
+    manualEqGains = [0,0,0,0,0,0,0,0,0,0];
+    persistManualEq();
+    renderManualEqSliders();
+    updateDSPParameters();
+  }
   var preAmpGainNode = null, wdrcCompressor = null, brickwallLimiter = null;
   var outputTrimNode = null, analyserNode = null, animFrameId = null;
 
   var keepAliveAudioEl = null, keepAliveOsc = null, fgListenerRegistered = false;
   var FG_SERVICE_ID = 101, FG_SERVICE_TYPE_MICROPHONE = 128;
-  var FG_BTN_TOGGLE_MUTE = 1, FG_BTN_STOP = 2;
+  var FG_BTN_STOP = 2;
 
   var calOsc = null, calGain = null, testActive = false;
   var testSequence = [], testStepIndex = 0, currentTestDb = 5, testInterval = null;
@@ -627,6 +713,7 @@
     populateMicList();
     renderAudiogram();
     renderSavedProfiles();
+    renderManualEqSliders();
     updateDSPParameters();
     drawIdleVisualizer();
     initForegroundServiceListeners();
@@ -753,10 +840,9 @@
       updateMediaSessionMetadata();
       navigator.mediaSession.setActionHandler('play', function() {
         if (!isEngineRunning) startAudioEngine(false);
-        else if (isPanicMuted) togglePanicMute();
       });
       navigator.mediaSession.setActionHandler('pause', function() {
-        if (isEngineRunning && !isPanicMuted) togglePanicMute();
+        if (isEngineRunning || isInterruptedByCall) stopAudioEngine();
       });
       navigator.mediaSession.setActionHandler('stop', function() {
         if (isEngineRunning || isInterruptedByCall) stopAudioEngine();
@@ -786,8 +872,7 @@
     try {
       await fg.addListener('buttonClicked', async function(event) {
         var btnId = Number(event && event.buttonId);
-        if (btnId === FG_BTN_TOGGLE_MUTE) togglePanicMute();
-        else if (btnId === FG_BTN_STOP) await stopAudioEngine();
+        if (btnId === FG_BTN_STOP) await stopAudioEngine();
       });
       fgListenerRegistered = true;
     } catch (e) {}
@@ -800,10 +885,10 @@
       if (typeof fg.requestPermissions === 'function') await fg.requestPermissions();
       var titleText = isInterruptedByCall
         ? 'EarTune Paused for Phone Call'
-        : (isPanicMuted ? 'EarTune Live Assist (Muted)' : 'EarTune Live Assist Active');
+        : 'EarTune Live Assist Active';
       var bodyText = isInterruptedByCall
         ? 'Will resume automatically when call ends'
-        : (isPanicMuted ? 'Audio muted — tap Unmute to resume' : ('Profile: ' + currentProfile.name));
+        : ('Profile: ' + currentProfile.name);
       await fg.startForegroundService({
         id: FG_SERVICE_ID,
         title: titleText,
@@ -811,7 +896,6 @@
         smallIcon: 'ic_stat_name',
         serviceType: FG_SERVICE_TYPE_MICROPHONE,
         buttons: [
-          { id: FG_BTN_TOGGLE_MUTE, title: isPanicMuted ? 'Unmute' : 'Mute' },
           { id: FG_BTN_STOP, title: 'Stop' }
         ]
       });
@@ -1021,6 +1105,13 @@
       clarityFilter.frequency.value = 2800;
       clarityFilter.Q.value = 1.3;
 
+      manualEqFilters = MANUAL_EQ_FREQS.map(function(freq, idx) {
+        var f = audioCtx.createBiquadFilter();
+        f.type = (idx === 0) ? 'lowshelf' : ((idx === MANUAL_EQ_FREQS.length - 1) ? 'highshelf' : 'peaking');
+        f.frequency.value = freq; f.Q.value = 1.4; f.gain.value = manualEqGains[idx];
+        return f;
+      });
+
       mergerNode = audioCtx.createChannelMerger(2);
 
       leftFilters = FREQUENCIES.map(function(freq) {
@@ -1034,11 +1125,14 @@
         return f;
       });
 
-      var prevL = clarityFilter;
+      var prevManual = clarityFilter;
+      manualEqFilters.forEach(function(f) { prevManual.connect(f); prevManual = f; });
+
+      var prevL = prevManual;
       leftFilters.forEach(function(f) { prevL.connect(f); prevL = f; });
       prevL.connect(mergerNode, 0, 0);
 
-      var prevR = clarityFilter;
+      var prevR = prevManual;
       rightFilters.forEach(function(f) { prevR.connect(f); prevR = f; });
       prevR.connect(mergerNode, 0, 1);
 
@@ -1059,7 +1153,7 @@
       brickwallLimiter.release.value = 0.05;
 
       outputTrimNode = audioCtx.createGain();
-      outputTrimNode.gain.value = isPanicMuted ? 0 : 0.90;
+      outputTrimNode.gain.value = 0.90;
 
       analyserNode = audioCtx.createAnalyser();
       analyserNode.fftSize = 128;
@@ -1079,7 +1173,7 @@
       isInterruptedByCall = false;
       ensureMediaSessionKeepAlive(audioCtx);
       setupMediaSessionHandlers();
-      setMediaSessionState(isPanicMuted ? 'paused' : 'playing');
+      setMediaSessionState('playing');
       await startForegroundServiceSafe();
       updateDSPParameters();
       updatePowerUI(true);
@@ -1151,30 +1245,12 @@
       if (rightFilters[idx]) rightFilters[idx].gain.setTargetAtTime(rGain, audioCtx.currentTime, 0.03);
     });
 
+    manualEqFilters.forEach(function(f, idx) { f.gain.setTargetAtTime(manualEqGains[idx], audioCtx.currentTime, 0.03); });
+
     preAmpGainNode.gain.setTargetAtTime(Math.pow(10, masterDb / 20), audioCtx.currentTime, 0.02);
-    outputTrimNode.gain.setTargetAtTime(isPanicMuted ? 0 : 0.90, audioCtx.currentTime, 0.015);
+    outputTrimNode.gain.setTargetAtTime(0.90, audioCtx.currentTime, 0.015);
   }
 
-  function togglePanicMute() {
-    isPanicMuted = !isPanicMuted;
-    if (isEngineRunning) {
-      setMediaSessionState(isPanicMuted ? 'paused' : 'playing');
-      startForegroundServiceSafe();
-    }
-    var btn = document.getElementById('panicMuteBtn');
-    if (isPanicMuted) {
-      btn.textContent = 'MUTED';
-      btn.style.background = '#e11d48';
-      btn.style.color = '#ffffff';
-      btn.style.borderColor = '#fb7185';
-    } else {
-      btn.textContent = 'MUTE';
-      btn.style.background = 'rgba(244,63,94,0.16)';
-      btn.style.color = '#fda4af';
-      btn.style.borderColor = 'rgba(244,63,94,0.45)';
-    }
-    updateDSPParameters();
-  }
 
   function updatePowerUI(active) {
     var btn = document.getElementById('powerToggleBtn');
@@ -1404,6 +1480,7 @@
     testActive = false;
     if (testInterval) clearInterval(testInterval);
     document.getElementById('testRunnerCard').classList.add('hidden');
+    document.getElementById('testSetupCard').classList.remove('hidden');
     document.getElementById('testCompleteCard').classList.remove('hidden');
 
     currentProfile = {
@@ -1426,6 +1503,8 @@
     document.getElementById('activeProfileLabel').textContent = currentProfile.name;
     updateMediaSessionMetadata();
     renderSavedProfiles();
+    document.getElementById('testCompleteCard').classList.add('hidden');
+    document.getElementById('testSetupCard').classList.remove('hidden');
     switchTab('assist');
   }
 
