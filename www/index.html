@@ -310,6 +310,21 @@
     .bubble-select:focus, .bubble-input:focus { border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.25); }
     #visualizerCanvas { border-radius:24px !important; box-shadow: inset 0 0 32px rgba(56,189,248,.18), 0 10px 28px rgba(0,0,0,.45); }
     button { -webkit-tap-highlight-color:transparent; }
+
+    /* ===== Jaw-dropping layer ===== */
+    @keyframes auroraDrift { 0%{transform:translate(-6%,-4%) rotate(0deg) scale(1)} 50%{transform:translate(5%,6%) rotate(8deg) scale(1.18)} 100%{transform:translate(-6%,-4%) rotate(0deg) scale(1)} }
+    @keyframes orbPulse { 0%,100%{box-shadow:0 0 55px rgba(34,211,238,.55),0 0 120px rgba(129,140,248,.35),inset 0 0 40px rgba(255,255,255,.22)} 50%{box-shadow:0 0 85px rgba(232,121,249,.6),0 0 160px rgba(34,211,238,.4),inset 0 0 55px rgba(255,255,255,.3)} }
+    @keyframes shimmerText { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+    body::before{content:'';position:fixed;inset:-25%;z-index:0;pointer-events:none;
+      background:radial-gradient(42% 34% at 18% 12%,rgba(34,211,238,.34),transparent 70%),radial-gradient(40% 36% at 86% 18%,rgba(232,121,249,.28),transparent 70%),radial-gradient(46% 40% at 55% 92%,rgba(99,102,241,.32),transparent 70%),radial-gradient(30% 26% at 78% 68%,rgba(45,212,191,.22),transparent 70%);
+      filter:blur(14px);animation:auroraDrift 26s ease-in-out infinite;}
+    body>*{position:relative;z-index:1;}
+    h1{background:linear-gradient(90deg,#67e8f9,#a5b4fc,#f0abfc,#67e8f9);background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent !important;animation:shimmerText 7s linear infinite;letter-spacing:.02em;}
+    .bubble-card{backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border:1px solid rgba(165,180,252,.28) !important;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);}
+    .orb-btn.orb-active{animation:orbPulse 3.6s ease-in-out infinite;}
+    .tab-btn.tab-active{box-shadow:0 0 22px rgba(129,140,248,.75),inset 0 1px 0 rgba(255,255,255,.35);}
+    .pill-choice.active{box-shadow:0 0 18px rgba(34,211,238,.55);}
+    input[type=range]::-webkit-slider-thumb{box-shadow:0 0 16px rgba(129,140,248,.95),0 2px 8px rgba(0,0,0,.5);}
   </style>
 </head>
 <body>
@@ -496,6 +511,7 @@
             <button onclick="resetManualEq()" class="pill-choice" style="min-height:32px;padding:4px 12px;font-size:11.5px;">Reset Flat</button>
           </div>
           <p style="font-size:11.5px;color:#94a3b8;margin-bottom:10px;">Fine-tune on top of the profile EQ. Center is flat, right boosts, left cuts.</p>
+          <canvas id="eqCurveCanvas" width="640" height="180" style="width:100%;height:90px;border-radius:16px;background:rgba(2,6,23,0.55);border:1px solid rgba(148,163,184,0.18);"></canvas>
           <div id="manualEqSliders" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
       </div>
@@ -646,6 +662,7 @@
   var userWantsEngineActive = false;
   var isInterruptedByCall = false;
   var callRecoveryTimer = null;
+  var isAttemptingResume = false;
 
   var DEFAULT_PROFILES = [
     { id: 'dottie_clinical', name: 'Dottie Clinical Audiogram', left: [75,65,80,80,90,105], right: [90,75,65,80,100,105] },
@@ -707,11 +724,46 @@
         '<span id="manualEqVal' + idx + '" class="badge-pill mono" style="width:52px;text-align:center;background:rgba(56,189,248,0.18);color:#7dd3fc;">' + (v >= 0 ? '+' : '') + v + ' dB</span></div>';
     }).join('');
   }
+  function drawEqCurve() {
+    var c = document.getElementById('eqCurveCanvas');
+    if (!c || !c.getContext) return;
+    var ctx = c.getContext('2d');
+    var W = c.width, H = c.height, mid = H / 2;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(148,163,184,0.25)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+    var pts = manualEqGains.map(function(g, i) {
+      return { x: 30 + i * ((W - 60) / 9), y: mid - (g / 12) * (mid - 18) };
+    });
+    var grad = ctx.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, '#22d3ee'); grad.addColorStop(0.5, '#818cf8'); grad.addColorStop(1, '#e879f9');
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (var i = 1; i < pts.length; i++) {
+      var xc = (pts[i-1].x + pts[i].x) / 2, yc = (pts[i-1].y + pts[i].y) / 2;
+      ctx.quadraticCurveTo(pts[i-1].x, pts[i-1].y, xc, yc);
+    }
+    ctx.lineTo(pts[9].x, pts[9].y);
+    ctx.strokeStyle = grad; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(129,140,248,0.9)'; ctx.shadowBlur = 18;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.lineTo(pts[9].x, mid); ctx.lineTo(pts[0].x, mid); ctx.closePath();
+    var fill = ctx.createLinearGradient(0, 0, 0, H);
+    fill.addColorStop(0, 'rgba(34,211,238,0.28)'); fill.addColorStop(1, 'rgba(232,121,249,0.05)');
+    ctx.fillStyle = fill; ctx.fill();
+    pts.forEach(function(pt) {
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.strokeStyle = '#818cf8'; ctx.lineWidth = 3; ctx.stroke();
+    });
+  }
   function setManualEqBand(idx, value) {
     manualEqGains[idx] = Math.max(-12, Math.min(12, Number(value) || 0));
     persistManualEq();
     var el = document.getElementById('manualEqVal' + idx);
     if (el) el.textContent = (manualEqGains[idx] >= 0 ? '+' : '') + manualEqGains[idx] + ' dB';
+    drawEqCurve();
     updateDSPParameters();
   }
   var EQ_PRESETS = [
@@ -738,6 +790,7 @@
     renderManualEqSliders();
     renderEqPresets();
     renderEqCustomSlots();
+    drawEqCurve();
     updateDSPParameters();
   }
   function applyEqPreset(idx) { applyEqGains(EQ_PRESETS[idx].gains); }
@@ -769,6 +822,7 @@
     manualEqGains = [0,0,0,0,0,0,0,0,0,0];
     persistManualEq();
     renderManualEqSliders();
+    drawEqCurve();
     updateDSPParameters();
   }
   var preAmpGainNode = null, wdrcCompressor = null, brickwallLimiter = null;
@@ -788,6 +842,9 @@
     renderAudiogram();
     renderSavedProfiles();
     renderManualEqSliders();
+    renderEqPresets();
+    renderEqCustomSlots();
+    drawEqCurve();
     updateDSPParameters();
     drawIdleVisualizer();
     initForegroundServiceListeners();
@@ -831,14 +888,13 @@
         callRecoveryTimer = null;
         return;
       }
-      // Attempt to re-acquire the mic every 2.5s; while a phone call is active,
-      // Android holds exclusive mic lock or immediately mutes the track.
       await attemptResumeAfterCall();
     }, 2500);
   }
 
   async function attemptResumeAfterCall() {
-    if (!userWantsEngineActive || !isInterruptedByCall) return;
+    if (!userWantsEngineActive || !isInterruptedByCall || isAttemptingResume) return;
+    isAttemptingResume = true;
     try {
       await startAudioEngine(true);
       if (isEngineRunning && micStream) {
@@ -854,6 +910,8 @@
       }
     } catch (e) {
       // Still on phone call; keep polling quietly
+    } finally {
+      isAttemptingResume = false;
     }
   }
 
@@ -1137,6 +1195,20 @@
     return Math.min(bandCap, gain);
   }
 
+  function disconnectAudioNodes() {
+    [sourceNode, highPassNode, lowPassNode, notchNode, clarityFilter, mergerNode,
+     preAmpGainNode, wdrcCompressor, brickwallLimiter, outputTrimNode, analyserNode]
+      .forEach(function(n) { try { if (n) n.disconnect(); } catch (e) {} });
+    manualEqFilters.forEach(function(f) { try { if (f) f.disconnect(); } catch (e) {} });
+    leftFilters.forEach(function(f) { try { if (f) f.disconnect(); } catch (e) {} });
+    rightFilters.forEach(function(f) { try { if (f) f.disconnect(); } catch (e) {} });
+    sourceNode = highPassNode = lowPassNode = notchNode = clarityFilter = mergerNode = null;
+    preAmpGainNode = wdrcCompressor = brickwallLimiter = outputTrimNode = analyserNode = null;
+    manualEqFilters = [];
+    leftFilters = [];
+    rightFilters = [];
+  }
+
   async function toggleAudioEngine() {
     if (isEngineRunning || isInterruptedByCall) await stopAudioEngine();
     else await startAudioEngine(false);
@@ -1201,6 +1273,7 @@
       populateMicList();
       updateActiveMicLabel();
 
+      disconnectAudioNodes();
       sourceNode = audioCtx.createMediaStreamSource(micStream);
 
       highPassNode = audioCtx.createBiquadFilter();
@@ -1210,9 +1283,9 @@
       lowPassNode.type = 'lowpass';
 
       notchNode = audioCtx.createBiquadFilter();
-      notchNode.type = 'notch';
+      notchNode.type = 'allpass';
       notchNode.frequency.value = 3200;
-      notchNode.Q.value = 12.0;
+      notchNode.Q.value = 0.7;
 
       clarityFilter = audioCtx.createBiquadFilter();
       clarityFilter.type = 'peaking';
@@ -1313,6 +1386,7 @@
     if (animFrameId) cancelAnimationFrame(animFrameId);
     if (micStream) micStream.getTracks().forEach(function(t){ t.stop(); });
     micStream = null;
+    disconnectAudioNodes();
     isEngineRunning = false;
     setMediaSessionState('none');
     await stopForegroundServiceSafe();
@@ -1350,7 +1424,8 @@
     highPassNode.frequency.setTargetAtTime(rumbleHz, audioCtx.currentTime, 0.03);
     lowPassNode.frequency.setTargetAtTime(hissHz, audioCtx.currentTime, 0.03);
     clarityFilter.gain.setTargetAtTime(clarityDb, audioCtx.currentTime, 0.03);
-    notchNode.Q.setTargetAtTime(useNotch ? 12.0 : 0.0001, audioCtx.currentTime, 0.03);
+    notchNode.type = useNotch ? 'notch' : 'allpass';
+    notchNode.Q.setTargetAtTime(useNotch ? 12.0 : 0.7, audioCtx.currentTime, 0.03);
 
     FREQUENCIES.forEach(function(_, idx) {
       var lGain = applyProfile ? computeCompensationGain(currentProfile.left[idx], idx) : 0;
