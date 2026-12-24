@@ -325,6 +325,13 @@
     .tab-btn.tab-active{box-shadow:0 0 22px rgba(129,140,248,.75),inset 0 1px 0 rgba(255,255,255,.35);}
     .pill-choice.active{box-shadow:0 0 18px rgba(34,211,238,.55);}
     input[type=range]::-webkit-slider-thumb{box-shadow:0 0 16px rgba(129,140,248,.95),0 2px 8px rgba(0,0,0,.5);}
+
+    /* ===== Battery saver: engine running ===== */
+    body.battery-saver::before{animation:none !important;filter:none !important;}
+    body.battery-saver h1{animation:none !important;}
+    body.battery-saver .orb-btn.orb-active{animation:none !important;}
+    body.battery-saver .bubble-card{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}
+    body.battery-saver .pulse-ring{animation:none !important;}
   </style>
 </head>
 <body>
@@ -435,10 +442,21 @@
         <!-- Slider 1 -->
         <div class="bubble-subcard" style="padding:14px;">
           <div class="flex justify-between items-center" style="margin-bottom:10px;">
-            <span style="font-size:13px;font-weight:700;color:#f1f5f9;">1. Volume Boost</span>
+            <span style="font-size:13px;font-weight:700;color:#f1f5f9;">1. Conversation Volume</span>
             <span id="masterGainVal" class="badge-pill mono" style="background:rgba(56,189,248,0.18);color:#7dd3fc;">+4 dB</span>
           </div>
-          <input type="range" id="masterGainSlider" min="-6" max="30" step="1" value="4" oninput="updateDSPParameters()" aria-label="Volume Boost" />
+          <input type="range" id="masterGainSlider" min="-12" max="18" step="1" value="0" oninput="updateDSPParameters()" aria-label="Conversation Volume" />
+          <p style="font-size:11.5px;color:#94a3b8;margin-top:8px;">People around you, through EarTune. Independent of media below — turn both up if you want.</p>
+        </div>
+
+        <!-- Media Volume -->
+        <div class="bubble-subcard" style="padding:14px;">
+          <div class="flex justify-between items-center" style="margin-bottom:10px;">
+            <span style="font-size:13px;font-weight:700;color:#f1f5f9;">Media Volume</span>
+            <span id="mediaVolVal" class="badge-pill mono" style="background:rgba(232,121,249,0.18);color:#f0abfc;">--%</span>
+          </div>
+          <input type="range" id="mediaVolSlider" min="0" max="100" step="1" value="50" oninput="onMediaVolumeChange(this.value)" aria-label="Media Volume" />
+          <p style="font-size:11.5px;color:#94a3b8;margin-top:8px;">Music, video &amp; other apps on your headphones. Sets your phone's media volume — EarTune doesn't touch it unless you move this.</p>
         </div>
 
         <!-- Slider 2 -->
@@ -478,7 +496,7 @@
             <p style="font-size:11.5px;color:#94a3b8;">Turn on only if earbuds whistle at high volume</p>
           </div>
           <label class="switch-wrap">
-            <input type="checkbox" id="notchChk" onchange="updateDSPParameters()" aria-label="Anti-Squeal Guard" />
+            <input type="checkbox" id="notchChk" checked onchange="updateDSPParameters()" aria-label="Anti-Squeal Guard" />
             <span class="switch-slider"></span>
           </label>
         </div>
@@ -524,7 +542,7 @@
           <span class="badge-pill" style="align-self:flex-start;background:rgba(56,189,248,0.18);color:#7dd3fc;">Step 1 • Quick Calibration</span>
           <h2 style="font-size:19px;font-weight:800;color:#ffffff;">Pure-Tone Hearing Check</h2>
           <p style="font-size:13px;color:#cbd5e1;line-height:1.55;">
-            Find a quiet spot with your headphones on. Tap <strong>Play Tone</strong> and set your phone's volume buttons until the beep is comfortable—then leave the volume buttons alone during the test.
+            Find a quiet spot with your headphones on. EarTune sets phone volume to full for the test so numbers stay honest, then puts it back when done. Leave the volume buttons alone during the test.
           </p>
         </div>
 
@@ -691,12 +709,16 @@
     persistProfiles();
   }
 
+  var _savedActiveId = null;
+  try { _savedActiveId = localStorage.getItem('eartune_active_profile'); } catch(e) {}
+  var _activeProfile = savedProfiles.filter(function(p){ return p.id === _savedActiveId; })[0] || savedProfiles[0];
   var currentProfile = {
-    id: savedProfiles[0].id,
-    name: savedProfiles[0].name,
-    left: savedProfiles[0].left.slice(),
-    right: savedProfiles[0].right.slice()
+    id: _activeProfile.id,
+    name: _activeProfile.name,
+    left: _activeProfile.left.slice(),
+    right: _activeProfile.right.slice()
   };
+  function persistActiveProfile() { try { localStorage.setItem('eartune_active_profile', currentProfile.id); } catch(e) {} }
 
   var audioCtx = null, micStream = null, sourceNode = null;
   var highPassNode = null, lowPassNode = null, notchNode = null, mergerNode = null;
@@ -836,7 +858,45 @@
   var testSequence = [], testStepIndex = 0, currentTestDb = 5, testInterval = null;
   var testResults = { left: [10,10,10,10,10,10], right: [10,10,10,10,10,10] };
 
-  window.addEventListener('DOMContentLoaded', function() {
+  var _settingsRestored = false;
+  function persistSoundSettings() {
+    if (!_settingsRestored) return;
+    try {
+      localStorage.setItem('eartune_sound_settings', JSON.stringify({
+        profileEq: document.getElementById('applyAudiogramChk').checked,
+        notch: document.getElementById('notchChk').checked,
+        autoResume: document.getElementById('autoResumeCallChk').checked,
+        masterGain: document.getElementById('masterGainSlider').value,
+        clarity: document.getElementById('claritySlider').value,
+        filterStrength: document.getElementById('filterStrengthSlider').value,
+        hardwareMode: hardwareMode
+      }));
+    } catch(e) {}
+  }
+  function restoreSoundSettings() {
+    try {
+      var raw = localStorage.getItem('eartune_sound_settings');
+      if (raw) {
+        var st = JSON.parse(raw);
+        if (typeof st.profileEq === 'boolean') document.getElementById('applyAudiogramChk').checked = st.profileEq;
+        if (typeof st.notch === 'boolean') document.getElementById('notchChk').checked = st.notch;
+        if (typeof st.autoResume === 'boolean') document.getElementById('autoResumeCallChk').checked = st.autoResume;
+        if (st.masterGain !== undefined) document.getElementById('masterGainSlider').value = st.masterGain;
+        if (st.clarity !== undefined) document.getElementById('claritySlider').value = st.clarity;
+        if (st.filterStrength !== undefined) document.getElementById('filterStrengthSlider').value = st.filterStrength;
+        if (st.hardwareMode === 'bluetooth' || st.hardwareMode === 'wired') {
+          hardwareMode = st.hardwareMode;
+          var w=document.getElementById('modeWiredBtn'), b=document.getElementById('modeBtBtn');
+          if (w && b) { w.className = hardwareMode==='wired' ? 'pill-choice active' : 'pill-choice'; b.className = hardwareMode==='bluetooth' ? 'pill-choice active' : 'pill-choice'; }
+        }
+      }
+    } catch(e) {}
+    _settingsRestored = true;
+    var ar = document.getElementById('autoResumeCallChk');
+    if (ar) ar.addEventListener('change', persistSoundSettings);
+  }
+
+  window.addEventListener('DOMContentLoaded', function() { restoreSoundSettings(); initMediaVolume();
     document.getElementById('activeProfileLabel').textContent = currentProfile.name;
     populateMicList();
     renderAudiogram();
@@ -917,6 +977,12 @@
 
   function initInterruptionWatchdog() {
     document.addEventListener('visibilitychange', function() {
+      if (document.hidden) {
+        // Background (e.g. playing a game): visualizer/analyser do no work.
+        try { if (outputTrimNode && analyserNode) outputTrimNode.disconnect(analyserNode); } catch(e) {}
+      } else {
+        try { if (outputTrimNode && analyserNode && isEngineRunning) outputTrimNode.connect(analyserNode); } catch(e) {}
+      }
       if (document.visibilityState === 'visible' && userWantsEngineActive && isInterruptedByCall) {
         attemptResumeAfterCall();
       }
@@ -1188,11 +1254,23 @@
   }
 
   function computeCompensationGain(thresholdDb, freqIdx) {
+    // Gentle prescription: profile shapes the sound, Conversation Volume
+    // sets loudness. Old formula (0.52x, cap 44dB) gave Dottie +26..39dB
+    // per band -- several times too much, and turning master down buried
+    // speech under the peaks. Now ~0.30x above 20dB, capped 20dB (15 at 8k).
     var effectiveDb = thresholdDb >= NR_THRESHOLD ? MAX_DB_HL : thresholdDb;
-    var excessLoss = Math.max(0, effectiveDb - 15);
-    var gain = Math.round(excessLoss * 0.52 * 10) / 10;
-    var bandCap = (freqIdx === 5) ? 30 : 44;
+    var excessLoss = Math.max(0, effectiveDb - 20);
+    var gain = Math.round(excessLoss * 0.30 * 10) / 10;
+    var bandCap = (freqIdx === 5) ? 15 : 20;
     return Math.min(bandCap, gain);
+  }
+  function smoothedProfileGains(thresholds) {
+    // Blend neighbours so one hot band does not sound choppy next to a quiet one.
+    var raw = thresholds.map(function(t, i){ return computeCompensationGain(t, i); });
+    return raw.map(function(g, i){
+      var prev = raw[Math.max(0, i-1)], next = raw[Math.min(raw.length-1, i+1)];
+      return Math.round(((prev + 2*g + next) / 4) * 10) / 10;
+    });
   }
 
   function disconnectAudioNodes() {
@@ -1303,12 +1381,12 @@
 
       leftFilters = FREQUENCIES.map(function(freq) {
         var f = audioCtx.createBiquadFilter();
-        f.type = 'peaking'; f.frequency.value = freq; f.Q.value = 2.2;
+        f.type = 'peaking'; f.frequency.value = freq; f.Q.value = 1.1;
         return f;
       });
       rightFilters = FREQUENCIES.map(function(freq) {
         var f = audioCtx.createBiquadFilter();
-        f.type = 'peaking'; f.frequency.value = freq; f.Q.value = 2.2;
+        f.type = 'peaking'; f.frequency.value = freq; f.Q.value = 1.1;
         return f;
       });
 
@@ -1333,14 +1411,14 @@
       wdrcCompressor.release.value = 0.12;
 
       brickwallLimiter = audioCtx.createDynamicsCompressor();
-      brickwallLimiter.threshold.value = -2.0;
+      brickwallLimiter.threshold.value = -6.0; // safer -6 dB ceiling
       brickwallLimiter.knee.value = 0;
       brickwallLimiter.ratio.value = 20;
       brickwallLimiter.attack.value = 0.001;
       brickwallLimiter.release.value = 0.05;
 
       outputTrimNode = audioCtx.createGain();
-      outputTrimNode.gain.value = 0.90;
+      outputTrimNode.gain.value = 0; // soft-start, ramped up below so it never blasts
 
       analyserNode = audioCtx.createAnalyser();
       analyserNode.fftSize = 128;
@@ -1357,6 +1435,7 @@
       outputTrimNode.connect(audioCtx.destination);
 
       isEngineRunning = true;
+      document.body.classList.add('battery-saver');
       isInterruptedByCall = false;
       ensureMediaSessionKeepAlive(audioCtx);
       setupMediaSessionHandlers();
@@ -1388,6 +1467,7 @@
     micStream = null;
     disconnectAudioNodes();
     isEngineRunning = false;
+    document.body.classList.remove('battery-saver');
     setMediaSessionState('none');
     await stopForegroundServiceSafe();
     if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
@@ -1410,6 +1490,7 @@
     var filterPct = parseFloat(document.getElementById('filterStrengthSlider').value);
     var applyProfile = document.getElementById('applyAudiogramChk').checked;
     var useNotch = document.getElementById('notchChk').checked;
+    persistSoundSettings();
 
     var rumbleHz = Math.round(90 + (filterPct / 100) * 210);
     var hissHz = Math.round(7800 - (filterPct / 100) * 3200);
@@ -1427,9 +1508,11 @@
     notchNode.type = useNotch ? 'notch' : 'allpass';
     notchNode.Q.setTargetAtTime(useNotch ? 12.0 : 0.7, audioCtx.currentTime, 0.03);
 
+    var _lGains = smoothedProfileGains(currentProfile.left);
+    var _rGains = smoothedProfileGains(currentProfile.right);
     FREQUENCIES.forEach(function(_, idx) {
-      var lGain = applyProfile ? computeCompensationGain(currentProfile.left[idx], idx) : 0;
-      var rGain = applyProfile ? computeCompensationGain(currentProfile.right[idx], idx) : 0;
+      var lGain = applyProfile ? _lGains[idx] : 0;
+      var rGain = applyProfile ? _rGains[idx] : 0;
       if (leftFilters[idx]) leftFilters[idx].gain.setTargetAtTime(lGain, audioCtx.currentTime, 0.03);
       if (rightFilters[idx]) rightFilters[idx].gain.setTargetAtTime(rGain, audioCtx.currentTime, 0.03);
     });
@@ -1437,7 +1520,7 @@
     manualEqFilters.forEach(function(f, idx) { f.gain.setTargetAtTime(manualEqGains[idx], audioCtx.currentTime, 0.03); });
 
     preAmpGainNode.gain.setTargetAtTime(Math.pow(10, masterDb / 20), audioCtx.currentTime, 0.02);
-    outputTrimNode.gain.setTargetAtTime(0.90, audioCtx.currentTime, 0.015);
+    outputTrimNode.gain.setTargetAtTime(0.60, audioCtx.currentTime, 0.5); // gentle 1.5s fade-in to safer 0.60 ceiling
   }
 
 
@@ -1489,9 +1572,13 @@
     var bufferLength = analyserNode.frequencyBinCount;
     var dataArray = new Uint8Array(bufferLength);
 
-    function render() {
+    var lastDraw = 0;
+    function render(ts) {
       if (!isEngineRunning) return;
       animFrameId = requestAnimationFrame(render);
+      if (document.hidden) return;
+      if (ts && ts - lastDraw < 66) return;
+      lastDraw = ts || 0;
       analyserNode.getByteFrequencyData(dataArray);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       var barWidth = (canvas.width / bufferLength) * 1.45;
@@ -1543,11 +1630,22 @@
   }
 
   function dbHlToLinearGain(dbHl) {
+    // Calibrated so test numbers land near Amihear/clinical range on earbuds:
+    // 40 dB HL is a clearly audible tone, each +30 dB HL is 10x amplitude.
+    // Old mapping was ~4x too quiet (40 dB HL = 0.0056 gain), so Dottie
+    // only heard tones at 60-90 dB HL and the profile over-boosted.
     var clamped = Math.max(0, Math.min(MAX_DB_HL, dbHl));
-    return 0.0004 * Math.pow(10, (clamped / MAX_DB_HL) * 3.15);
+    return Math.min(0.8, 0.02 * Math.pow(10, (clamped - 40) / 30));
   }
 
+  var _preTestMediaVol = null;
   function startAudiometryTest() {
+    try {
+      if (window.EarTuneNative && EarTuneNative.getMediaVolumePercent) {
+        _preTestMediaVol = EarTuneNative.getMediaVolumePercent();
+        EarTuneNative.setMediaVolumePercent(100);
+      }
+    } catch(e) {}
     if (isEngineRunning || isInterruptedByCall) stopAudioEngine();
     if (calOsc) toggleCalibrationTone();
     ensureAudioCtx();
@@ -1658,7 +1756,16 @@
     playPulseBeep(step.ear, step.freq, currentTestDb);
   }
 
+  function restorePreTestVolume() {
+    try {
+      if (_preTestMediaVol !== null && _preTestMediaVol >= 0 && window.EarTuneNative && EarTuneNative.setMediaVolumePercent) {
+        EarTuneNative.setMediaVolumePercent(_preTestMediaVol);
+      }
+    } catch(e) {}
+    _preTestMediaVol = null;
+  }
   function abortTest() {
+    restorePreTestVolume();
     testActive = false;
     if (testInterval) clearInterval(testInterval);
     document.getElementById('testRunnerCard').classList.add('hidden');
@@ -1666,6 +1773,7 @@
   }
 
   function finishAudiometryTest() {
+    restorePreTestVolume();
     testActive = false;
     if (testInterval) clearInterval(testInterval);
     document.getElementById('testRunnerCard').classList.add('hidden');
@@ -1689,6 +1797,7 @@
     savedProfiles = savedProfiles.filter(function(p){ return p.id !== currentProfile.id; });
     savedProfiles.unshift({ id: currentProfile.id, name: currentProfile.name, left: currentProfile.left.slice(), right: currentProfile.right.slice() });
     persistProfiles();
+    persistActiveProfile();
     document.getElementById('activeProfileLabel').textContent = currentProfile.name;
     updateMediaSessionMetadata();
     renderSavedProfiles();
@@ -1795,6 +1904,7 @@
     var p = savedProfiles[idx];
     currentProfile = { id: p.id, name: p.name, left: p.left.slice(), right: p.right.slice() };
     document.getElementById('activeProfileLabel').textContent = currentProfile.name;
+    persistActiveProfile();
     updateMediaSessionMetadata();
     if (isEngineRunning || isInterruptedByCall) startForegroundServiceSafe();
     renderAudiogram();
@@ -1887,6 +1997,26 @@
   }
 
   switchTab('assist');
+
+  function onMediaVolumeChange(v) {
+    document.getElementById('mediaVolVal').textContent = v + '%';
+    try { localStorage.setItem('eartune_media_vol', v); } catch(e) {}
+    if (window.EarTuneNative && EarTuneNative.setMediaVolumePercent) {
+      EarTuneNative.setMediaVolumePercent(parseInt(v, 10));
+    }
+  }
+  function initMediaVolume() {
+    var v = null;
+    try { v = localStorage.getItem('eartune_media_vol'); } catch(e) {}
+    if (v === null && window.EarTuneNative && EarTuneNative.getMediaVolumePercent) {
+      v = EarTuneNative.getMediaVolumePercent();
+    }
+    if (v === null || v === undefined || v < 0) v = 50;
+    var slider = document.getElementById('mediaVolSlider');
+    if (slider) slider.value = v;
+    var label = document.getElementById('mediaVolVal');
+    if (label) label.textContent = v + '%';
+  }
 </script>
 </body>
 </html>
