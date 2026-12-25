@@ -681,6 +681,11 @@
   var isInterruptedByCall = false;
   var callRecoveryTimer = null;
   var isAttemptingResume = false;
+  // Generation counter: every start/stop bumps it. Async work captures the
+  // generation it began in and aborts if a newer command superseded it, so a
+  // slow start can never resurrect the engine after the user stopped it.
+  var engineGeneration = 0;
+  var engineTransitionBusy = false;
 
   var DEFAULT_PROFILES = [
     { id: 'dottie_clinical', name: 'Dottie Clinical Audiogram', left: [75,65,80,80,90,105], right: [90,75,65,80,100,105] },
@@ -935,6 +940,10 @@
 
   function enterCallPausedState() {
     if (!userWantsEngineActive || !isAutoResumeEnabled()) return;
+    // Only a running engine can be "interrupted". If we're mid-start or
+    // already stopped, this is a stray event — ignoring it prevents the
+    // watchdog from resurrecting an engine the user just turned off.
+    if (!isEngineRunning) return;
     isInterruptedByCall = true;
     isEngineRunning = false;
     reportEngineState();
@@ -1303,11 +1312,14 @@
   }
 
   async function toggleAudioEngine() {
-    if (isEngineRunning || isInterruptedByCall) await stopAudioEngine();
+    // Decide from user intent, not transient flags: if the user wants it
+    // on (running, paused for a call, or mid-start), this tap means OFF.
+    if (userWantsEngineActive || isEngineRunning || isInterruptedByCall) await stopAudioEngine();
     else await startAudioEngine(false);
   }
 
   async function startAudioEngine(isSilentRecovery) {
+    var myGeneration = ++engineGeneration;
     if (!isSilentRecovery) hideMicError();
     userWantsEngineActive = true;
     try {
@@ -1341,7 +1353,7 @@
         } catch (e4) {}
       }
 
-      micStream = await navigator.mediaDevices.getUserMedia({
+      var newStream = await navigator.mediaDevices.getUserMedia({
         audio: {
           deviceId: deviceId ? { exact: deviceId } : undefined,
           echoCancellation: false,
@@ -1349,6 +1361,15 @@
           autoGainControl: false
         }
       });
+
+      // A stop (or newer start) landed while the mic was opening.
+      // Kill this stream and bail — the newer command owns the engine.
+      if (myGeneration !== engineGeneration || !userWantsEngineActive) {
+        newStream.getTracks().forEach(function(t) { try { t.stop(); } catch (e) {} });
+        return;
+      }
+      if (micStream) micStream.getTracks().forEach(function(t) { try { t.stop(); } catch (e) {} });
+      micStream = newStream;
 
       var audioTrack = micStream.getAudioTracks()[0];
       if (audioTrack) {
@@ -1457,10 +1478,16 @@
       setupMediaSessionHandlers();
       setMediaSessionState('playing');
       await startForegroundServiceSafe();
+      if (myGeneration !== engineGeneration || !userWantsEngineActive) {
+        // Stopped while the foreground service was starting; tear down.
+        await stopAudioEngine();
+        return;
+      }
       updateDSPParameters();
       updatePowerUI(true);
       drawVisualizer();
     } catch (err) {
+      if (myGeneration !== engineGeneration) return;
       if (!isSilentRecovery) {
         console.error(err);
         userWantsEngineActive = false;
@@ -1473,6 +1500,9 @@
   }
 
   async function stopAudioEngine() {
+    // Bump generation first: any start still in flight aborts itself
+    // instead of resurrecting the engine after this stop.
+    engineGeneration++;
     userWantsEngineActive = false;
     isInterruptedByCall = false;
     if (callRecoveryTimer) {
