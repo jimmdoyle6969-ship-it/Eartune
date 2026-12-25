@@ -34,6 +34,9 @@ jobs:
           mkdir -p /tmp/custom-android/java/com/eartune/app
           cp android/app/src/main/AndroidManifest.xml /tmp/custom-android/AndroidManifest.xml
           cp android/app/src/main/java/com/eartune/app/MainActivity.java /tmp/custom-android/java/com/eartune/app/MainActivity.java
+          cp android/app/src/main/java/com/eartune/app/EarTuneState.java /tmp/custom-android/java/com/eartune/app/EarTuneState.java
+          cp android/app/src/main/java/com/eartune/app/EarTuneTileService.java /tmp/custom-android/java/com/eartune/app/EarTuneTileService.java
+          cp android/app/src/main/java/com/eartune/app/EarTuneWidgetProvider.java /tmp/custom-android/java/com/eartune/app/EarTuneWidgetProvider.java
           cp -r android/app/src/main/res /tmp/custom-android/res
 
       - name: Install dependencies
@@ -49,6 +52,9 @@ jobs:
         run: |
           cp /tmp/custom-android/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           cp /tmp/custom-android/java/com/eartune/app/MainActivity.java android/app/src/main/java/com/eartune/app/MainActivity.java
+          cp /tmp/custom-android/java/com/eartune/app/EarTuneState.java android/app/src/main/java/com/eartune/app/EarTuneState.java
+          cp /tmp/custom-android/java/com/eartune/app/EarTuneTileService.java android/app/src/main/java/com/eartune/app/EarTuneTileService.java
+          cp /tmp/custom-android/java/com/eartune/app/EarTuneWidgetProvider.java android/app/src/main/java/com/eartune/app/EarTuneWidgetProvider.java
           cp -r /tmp/custom-android/res/* android/app/src/main/res/
 
       - name: Sync Capacitor
