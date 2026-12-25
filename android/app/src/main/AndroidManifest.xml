@@ -35,6 +35,31 @@
             </intent-filter>
         </activity>
 
+        <!-- Quick Settings tile: one tap in the pull-down shade toggles Live Assist -->
+        <service
+            android:name=".EarTuneTileService"
+            android:label="EarTune"
+            android:icon="@mipmap/ic_launcher"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Home-screen widget: one big tap target toggles Live Assist -->
+        <receiver
+            android:name=".EarTuneWidgetProvider"
+            android:exported="true"
+            android:label="EarTune">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/eartune_widget_info" />
+        </receiver>
+
         <!-- Foreground service declaration (class names per the official
              @capawesome-team/capacitor-android-foreground-service docs;
              the plugin also adds these on `npx cap sync`) -->
