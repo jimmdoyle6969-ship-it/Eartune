@@ -896,7 +896,21 @@
     if (ar) ar.addEventListener('change', persistSoundSettings);
   }
 
+  // Report real engine state to native so the Quick Settings tile and
+  // home-screen widget never show a guessed ON/OFF.
+  function reportEngineState() {
+    try {
+      if (window.EarTuneNative && EarTuneNative.reportEngineState) {
+        EarTuneNative.reportEngineState(!!isEngineRunning);
+      }
+    } catch (e) {}
+  }
+
   window.addEventListener('DOMContentLoaded', function() { restoreSoundSettings(); initMediaVolume();
+    reportEngineState();
+    try {
+      if (window.EarTuneNative && EarTuneNative.pageReady) EarTuneNative.pageReady();
+    } catch (e) {}
     document.getElementById('activeProfileLabel').textContent = currentProfile.name;
     populateMicList();
     renderAudiogram();
@@ -923,6 +937,7 @@
     if (!userWantsEngineActive || !isAutoResumeEnabled()) return;
     isInterruptedByCall = true;
     isEngineRunning = false;
+    reportEngineState();
     if (animFrameId) cancelAnimationFrame(animFrameId);
     if (micStream) {
       micStream.getTracks().forEach(function(t) { try { t.stop(); } catch (e) {} });
@@ -1435,6 +1450,7 @@
       outputTrimNode.connect(audioCtx.destination);
 
       isEngineRunning = true;
+      reportEngineState();
       document.body.classList.add('battery-saver');
       isInterruptedByCall = false;
       ensureMediaSessionKeepAlive(audioCtx);
@@ -1450,6 +1466,7 @@
         userWantsEngineActive = false;
         showMicError('Microphone permission is required for Live Assist. Please allow mic access in Android App Settings, then tap START.');
         isEngineRunning = false;
+        reportEngineState();
         updatePowerUI(false);
       }
     }
@@ -1467,6 +1484,7 @@
     micStream = null;
     disconnectAudioNodes();
     isEngineRunning = false;
+    reportEngineState();
     document.body.classList.remove('battery-saver');
     setMediaSessionState('none');
     await stopForegroundServiceSafe();
