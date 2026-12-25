@@ -37,6 +37,7 @@ jobs:
           cp android/app/src/main/java/com/eartune/app/EarTuneState.java /tmp/custom-android/java/com/eartune/app/EarTuneState.java
           cp android/app/src/main/java/com/eartune/app/EarTuneTileService.java /tmp/custom-android/java/com/eartune/app/EarTuneTileService.java
           cp android/app/src/main/java/com/eartune/app/EarTuneWidgetProvider.java /tmp/custom-android/java/com/eartune/app/EarTuneWidgetProvider.java
+          cp android/app/src/main/java/com/eartune/app/EarTuneToggleReceiver.java /tmp/custom-android/java/com/eartune/app/EarTuneToggleReceiver.java
           cp -r android/app/src/main/res /tmp/custom-android/res
 
       - name: Install dependencies
@@ -55,6 +56,7 @@ jobs:
           cp /tmp/custom-android/java/com/eartune/app/EarTuneState.java android/app/src/main/java/com/eartune/app/EarTuneState.java
           cp /tmp/custom-android/java/com/eartune/app/EarTuneTileService.java android/app/src/main/java/com/eartune/app/EarTuneTileService.java
           cp /tmp/custom-android/java/com/eartune/app/EarTuneWidgetProvider.java android/app/src/main/java/com/eartune/app/EarTuneWidgetProvider.java
+          cp /tmp/custom-android/java/com/eartune/app/EarTuneToggleReceiver.java android/app/src/main/java/com/eartune/app/EarTuneToggleReceiver.java
           cp -r /tmp/custom-android/res/* android/app/src/main/res/
 
       - name: Sync Capacitor
