@@ -23,9 +23,26 @@ public class MainActivity extends BridgeActivity {
     private volatile boolean pendingToggle = false;
     private volatile boolean pageReady = false;
 
+    // Live instance, so the tile/widget can toggle the engine in place
+    // without bringing the app to the foreground.
+    private static volatile MainActivity instance = null;
+
+    /**
+     * Toggle Live Assist without opening the app UI.
+     * Returns true if a live engine handled it; false if the app process
+     * is dead and the caller must launch the activity instead.
+     */
+    public static boolean requestToggleFromBackground() {
+        MainActivity activity = instance;
+        if (activity == null || !activity.pageReady) return false;
+        activity.fireToggle();
+        return true;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        instance = this;
         requestAudioAndNotificationPermissions();
         // Expose media-volume control so EarTune's Media Volume slider can
         // set the phone's STREAM_MUSIC level independently of conversation gain.
@@ -34,6 +51,13 @@ public class MainActivity extends BridgeActivity {
             getBridge().getWebView().addJavascriptInterface(new EarTuneBridge(), "EarTuneNative");
         } catch (Exception ignored) {}
         handleEarTuneIntent(getIntent());
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (instance == this) instance = null;
+        pageReady = false;
+        super.onDestroy();
     }
 
     @Override

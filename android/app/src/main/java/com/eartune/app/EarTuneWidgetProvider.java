@@ -20,11 +20,13 @@ public class EarTuneWidgetProvider extends AppWidgetProvider {
             RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_eartune);
             views.setTextViewText(R.id.widget_status_text, active ? "LISTENING" : "TAP TO START");
 
-            Intent intent = new Intent(context, MainActivity.class);
+            // Broadcast, not activity: tapping toggles Live Assist in place
+            // without opening the app. The receiver only launches the app
+            // if the engine process is dead.
+            Intent intent = new Intent(context, EarTuneToggleReceiver.class);
             intent.setAction(EarTuneState.ACTION_TOGGLE);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 
-            PendingIntent pendingIntent = PendingIntent.getActivity(
+            PendingIntent pendingIntent = PendingIntent.getBroadcast(
                     context, appWidgetId, intent,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             views.setOnClickPendingIntent(R.id.widget_root, pendingIntent);

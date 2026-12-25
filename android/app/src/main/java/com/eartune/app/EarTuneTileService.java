@@ -26,6 +26,14 @@ public class EarTuneTileService extends TileService {
     @Override
     public void onClick() {
         super.onClick();
+        // Toggle in place first: if the engine is alive, Live Assist
+        // starts/stops without opening the app. The shade stays open so
+        // she can see the tile flip.
+        if (MainActivity.requestToggleFromBackground()) {
+            return;
+        }
+        // App process is dead — nothing to toggle. Open the app, which
+        // starts Live Assist once the page loads.
         Intent intent = new Intent(this, MainActivity.class);
         intent.setAction(EarTuneState.ACTION_TOGGLE);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
