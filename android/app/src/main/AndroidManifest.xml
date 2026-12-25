@@ -60,6 +60,15 @@
                 android:resource="@xml/eartune_widget_info" />
         </receiver>
 
+        <!-- Widget toggle taps: broadcast so the app does not open -->
+        <receiver
+            android:name=".EarTuneToggleReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.eartune.TOGGLE_ASSIST" />
+            </intent-filter>
+        </receiver>
+
         <!-- Foreground service declaration (class names per the official
              @capawesome-team/capacitor-android-foreground-service docs;
              the plugin also adds these on `npx cap sync`) -->
