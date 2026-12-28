@@ -1,43 +1,40 @@
 <!DOCTYPE html>
 <!--
 ====================================================================
-EarTune RUN 39 TEST PAGE v2 (Gemini review fixes applied — NOT deployed)
-Base: run 39 test v1 (run 38 final + Remote Mic prototype).
-All run 38 features/fixes preserved unchanged: locked built-in
-profiles, custom audiogram sliders, reset audiogram, maximum
-battery saver (permanent), stop-always-wins engine generation.
+EarTune RUN 40 TEST PAGE (room-code signaling — NOT deployed)
+Base: run 39 test v2. All run 38/39 features/fixes preserved:
+locked profiles, custom sliders, reset, maximum battery saver,
+stop-always-wins, muted audio pump, mic-phone foreground service,
+7s disconnect grace, Opus munging, jitterBufferTarget=25.
 
-RUN 39 v2 — GEMINI REVIEW FIXES APPLIED:
-1. Hidden muted <audio> pump element attached to the remote stream
-   on track event and in remoteUseRemoteMic(), cleared on teardown
-   (Chromium crbug 933677: WebRTC stream into createMediaStreamSource
-   can be silent without an <audio> element pumping the decoder).
-2. Mic phone starts the foreground service right after getUserMedia
-   succeeds (notification: "EarTune Remote Mic Active"), stops it on
-   disconnect — so backgrounding/screen-lock does not kill capture.
-3. connectionState 'disconnected' gets a 7s grace period (cancelled
-   on reconnect); immediate teardown only on 'failed'/'closed'.
-4. Mic capture constraints echoCancellation/noiseSuppression/
-   autoGainControl all false (no speaker on table phone; avoids
-   double-compression with receiver WDRC).
-5. Double-tap guard in remoteMicAcceptAnswer (signalingState check).
-6. #activeMicLabel updates for Remote Mic (listening / connected).
-7. Opus SDP munging on offer+answer: maxaveragebitrate=64000,
-   sprop-maxcapturerate=48000, maxplaybackrate=48000, stereo=0,
-   usedtx=0, useinbandfec=1 (fullband treble for consonants).
-8. Receiver jitterBufferTarget=25ms when supported.
+WHY: James tested run 39 on real phones; manual base64 pairing
+failed ("That code did not work"). Manual codes are now only a
+collapsed offline fallback, with decode fixed to strip ALL
+whitespace/zero-width characters before atob.
 
-RUN 40 PLAN (not in this file — needs server/native work):
-- Cloudflare Worker + Durable Object signaling with persistent
-  4-digit room code (replaces manual base64 code exchange).
-- Cloudflare Realtime TURN (ephemeral credentials minted by the
-  Worker) for mobile data / AP-isolated Wi-Fi.
-- Native FGS types: microphone type on mic phone, mediaPlayback
-  type on receiver; Android 14+ FOREGROUND_SERVICE_* permissions;
-  mediaPlaybackRequiresUserGesture=false in MainActivity.
-- Native SCO escape hatch (forceMediaAudioMode: MODE_NORMAL +
-  clearCommunicationDevice) if Bluetooth earbuds drop to HFP/SCO.
-- Test wired vs Bluetooth receiver; hotspot trick when no router.
+RUN 40 SIGNALING (no server of our own, no account):
+- Relay: public ntfy.sh. Subscribe wss://ntfy.sh/<topic>/ws,
+  publish HTTPS POST https://ntfy.sh/<topic>.
+- ntfy.sh caps a message at 4,096 bytes, so SDP JSON is split
+  into numbered 2,500-char chunks and reassembled (unit-tested).
+- Mic phone shows a 6-character room code (unambiguous alphabet,
+  no 0/O/1/I/L). Receiver types it and taps Connect.
+- Topic = long app namespace prefix + room code. HONEST LIMIT:
+  ntfy is a PUBLIC relay. The namespace is in the app, so anyone
+  who knows namespace + code could theoretically join the room
+  and see signaling (SDP/IPs). The AUDIO is WebRTC peer-to-peer
+  and DTLS-encrypted; it never goes through ntfy. Codes are
+  random per session and signaling messages carry a session id
+  + timestamp; stale messages (>10 min) are ignored.
+- Internet required for signaling (James's hotspot gives both
+  phones internet; audio then flows peer-to-peer, ideally local
+  via hotspot). No TURN: carrier CGNAT / AP isolation can still
+  block the audio path itself.
+- Wait-for-ICE-complete SDP (no trickle): fewer relay messages,
+  respects ntfy free limits (250 msgs/day/IP).
+- Timeouts with plain status; disconnect closes the WebSocket.
+UNTESTED on real phones. Next if this works: own signaling
+(Cloudflare Worker) + TURN; native FGS types; SCO escape hatch.
 ====================================================================
 -->
 <html lang="en" class="dark">
@@ -408,6 +405,9 @@ RUN 40 PLAN (not in this file — needs server/native work):
     .remote-code { width:100%; min-height:84px; border-radius:14px; background:rgba(2,6,23,0.75); border:1px solid rgba(148,163,184,0.35); color:#e2e8f0; font-size:12px; line-height:1.4; padding:10px; word-break:break-all; }
     .remote-step { font-size:15px; line-height:1.55; color:#e2e8f0; }
     .remote-status { font-size:15px; font-weight:800; line-height:1.45; color:#7dd3fc; }
+    .remote-room-code { font-size:52px; font-weight:900; letter-spacing:10px; text-align:center; color:#ffffff; background:rgba(2,6,23,0.75); border:2px solid rgba(56,189,248,0.6); border-radius:18px; padding:16px 8px; }
+    .remote-room-input { width:100%; min-height:76px; border-radius:18px; background:rgba(2,6,23,0.75); border:2px solid rgba(148,163,184,0.45); color:#ffffff; font-size:40px; font-weight:900; letter-spacing:8px; text-align:center; text-transform:uppercase; padding:10px; }
+    .remote-manual summary { font-size:15px; font-weight:700; color:#94a3b8; cursor:pointer; padding:10px 2px; }
 
   </style>
 </head>
@@ -580,11 +580,11 @@ RUN 40 PLAN (not in this file — needs server/native work):
 
       </div>
 
-      <!-- ===== Run 39: Remote Mic ===== -->
+      <!-- ===== Run 40: Remote Mic (room code) ===== -->
       <div class="bubble-card" style="padding:20px 18px;display:flex;flex-direction:column;gap:14px;">
         <div>
-          <h2 style="font-size:17px;font-weight:800;color:#ffffff;">Remote Mic (Test)</h2>
-          <p style="font-size:13.5px;color:#cbd5e1;line-height:1.55;margin-top:4px;">Use a second phone as the microphone — for example on the table — and hear it through this phone's EarTune settings. Both phones must have EarTune open and be on the same Wi-Fi.</p>
+          <h2 style="font-size:17px;font-weight:800;color:#ffffff;">Remote Mic</h2>
+          <p style="font-size:13.5px;color:#cbd5e1;line-height:1.55;margin-top:4px;">Use a second phone as the microphone — for example on the table — and hear it through this phone's EarTune settings. Both phones need internet for connecting (a hotspot works).</p>
         </div>
         <p id="remoteStatus" class="remote-status" role="status">Remote Mic is off.</p>
 
@@ -594,27 +594,36 @@ RUN 40 PLAN (not in this file — needs server/native work):
         </div>
 
         <div id="remoteMicPanel" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-          <p class="remote-step"><strong>Step 1.</strong> Tap the big button. This phone starts listening and makes a pairing code.</p>
-          <button id="remoteMakeOfferBtn" class="remote-btn" onclick="remoteMicMakeOffer()">Start Mic &amp; Make Code</button>
-          <p class="remote-step"><strong>Step 2.</strong> Copy this code and send it to the receiving phone (text message works).</p>
-          <textarea id="remoteOfferCode" class="remote-code" readonly placeholder="Your pairing code will appear here"></textarea>
-          <button class="remote-btn secondary" onclick="remoteCopyCode('remoteOfferCode')">Copy Code</button>
-          <p class="remote-step"><strong>Step 3.</strong> The receiving phone will give back an answer code. Paste it here, then tap Connect.</p>
-          <textarea id="remoteAnswerPaste" class="remote-code" placeholder="Paste the answer code here"></textarea>
-          <button id="remoteConnectBtn" class="remote-btn" onclick="remoteMicAcceptAnswer()">Connect</button>
+          <p class="remote-step">Tap the big button. This phone starts listening and shows a room code.</p>
+          <button id="remoteMicStartBtn" class="remote-btn" onclick="remoteMicStartRoom()">Start Mic</button>
+          <div id="remoteRoomCodeDisplay" class="remote-room-code hidden" aria-label="Room code"></div>
+          <p class="remote-step">Tell the other phone this code. It connects by itself — nothing to copy.</p>
         </div>
 
         <div id="remoteReceiverPanel" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-          <p class="remote-step"><strong>Step 1.</strong> Paste the code from the mic phone here.</p>
-          <textarea id="remoteOfferPaste" class="remote-code" placeholder="Paste the mic phone's code here"></textarea>
-          <button id="remoteMakeAnswerBtn" class="remote-btn" onclick="remoteReceiverMakeAnswer()">Make Answer Code</button>
-          <p class="remote-step"><strong>Step 2.</strong> Copy this answer code and send it back to the mic phone.</p>
-          <textarea id="remoteAnswerCode" class="remote-code" readonly placeholder="Your answer code will appear here"></textarea>
-          <button class="remote-btn secondary" onclick="remoteCopyCode('remoteAnswerCode')">Copy Answer Code</button>
-          <p class="remote-step"><strong>Step 3.</strong> When it says Connected, tap the big button to hear the remote mic through EarTune.</p>
+          <p class="remote-step">Type the code shown on the mic phone:</p>
+          <input id="remoteRoomCodeInput" class="remote-room-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code">
+          <button id="remoteReceiverConnectBtn" class="remote-btn" onclick="remoteReceiverJoinRoom()">Connect</button>
           <button id="remoteUseBtn" class="remote-btn" onclick="remoteUseRemoteMic()" disabled>Use Remote Mic &amp; Start</button>
           <button class="remote-btn secondary" onclick="remoteUseLocalMic()">Use This Phone's Mic Instead</button>
         </div>
+
+        <details class="remote-manual">
+          <summary>Offline manual test (old pairing codes)</summary>
+          <div style="display:flex;flex-direction:column;gap:12px;padding-top:10px;">
+            <p class="remote-step"><strong>Mic phone:</strong> make a code, send it to the receiver, paste the answer back.</p>
+            <button id="remoteMakeOfferBtn" class="remote-btn secondary" onclick="remoteMicMakeOffer()">Start Mic &amp; Make Code</button>
+            <textarea id="remoteOfferCode" class="remote-code" readonly placeholder="Your pairing code will appear here"></textarea>
+            <button class="remote-btn secondary" onclick="remoteCopyCode('remoteOfferCode')">Copy Code</button>
+            <textarea id="remoteAnswerPaste" class="remote-code" placeholder="Paste the answer code here"></textarea>
+            <button id="remoteConnectBtn" class="remote-btn secondary" onclick="remoteMicAcceptAnswer()">Connect With Answer Code</button>
+            <p class="remote-step"><strong>Receiving phone:</strong> paste the mic code, make an answer, send it back.</p>
+            <textarea id="remoteOfferPaste" class="remote-code" placeholder="Paste the mic phone's code here"></textarea>
+            <button id="remoteMakeAnswerBtn" class="remote-btn secondary" onclick="remoteReceiverMakeAnswer()">Make Answer Code</button>
+            <textarea id="remoteAnswerCode" class="remote-code" readonly placeholder="Your answer code will appear here"></textarea>
+            <button class="remote-btn secondary" onclick="remoteCopyCode('remoteAnswerCode')">Copy Answer Code</button>
+          </div>
+        </details>
 
         <button id="remoteDisconnectBtn" class="remote-btn danger hidden" onclick="remoteDisconnect()">Disconnect Remote Mic</button>
       </div>
@@ -2511,7 +2520,7 @@ RUN 40 PLAN (not in this file — needs server/native work):
     return btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
   }
   function remoteDecode(text) {
-    return JSON.parse(decodeURIComponent(escape(atob(String(text).trim()))));
+    return JSON.parse(decodeURIComponent(escape(atob(String(text).replace(/[\s\u200B-\u200D\uFEFF]/g, '')))));
   }
   function remoteWaitIce(pc) {
     return new Promise(function(resolve) {
@@ -2578,6 +2587,193 @@ RUN 40 PLAN (not in this file — needs server/native work):
       el.focus(); el.select();
       try { document.execCommand('copy'); remoteSetStatus('Code copied. Send it to the other phone.'); }
       catch (e2) { remoteSetStatus('Copy did not work — press and hold the code to copy it.'); }
+    }
+  }
+
+  /* ===== Run 40: room-code signaling via public ntfy.sh relay =====
+     ntfy.sh message cap is 4,096 bytes; SDP JSON is chunked. */
+  var REMOTE_TOPIC_PREFIX = 'eartune-rm-7f3k9x2q8w4z6m5n';
+  var REMOTE_CHUNK_SIZE = 2500;
+  var remoteSignalWs = null;
+  var remoteSignalTimer = null;
+  var remoteSessionId = null;
+  var remoteChunks = {}; // key kind:session -> {total, parts:{}, ts}
+
+  // --- pure helpers (unit-tested in node) ---
+  function remoteChunkPayload(str, size) {
+    var out = [];
+    for (var i = 0; i < str.length; i += size) out.push(str.slice(i, i + size));
+    return out.length ? out : [''];
+  }
+  function remoteMakeEnvelopes(kind, session, payloadStr, ts) {
+    var chunks = remoteChunkPayload(payloadStr, REMOTE_CHUNK_SIZE);
+    return chunks.map(function(data, idx) {
+      return { v: 1, kind: kind, session: session, idx: idx, total: chunks.length, ts: ts, data: data };
+    });
+  }
+  // Returns reassembled string when complete, else null.
+  function remoteFeedChunk(store, env) {
+    var key = env.kind + ':' + env.session;
+    if (!store[key]) store[key] = { total: env.total, parts: {}, ts: env.ts };
+    store[key].parts[env.idx] = env.data;
+    var got = Object.keys(store[key].parts).length;
+    if (got < store[key].total) return null;
+    var out = '';
+    for (var i = 0; i < store[key].total; i++) {
+      if (typeof store[key].parts[i] !== 'string') return null;
+      out += store[key].parts[i];
+    }
+    delete store[key];
+    return out;
+  }
+  function remoteCleanCodeInput(text) {
+    return String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+.slice(0, 6);
+  }
+  // --- end pure helpers ---
+
+  function remoteRandomCode() {
+    var alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I/L
+    var code = '';
+    var buf = new Uint32Array(6);
+    (window.crypto || {}).getRandomValues ? crypto.getRandomValues(buf)
+      : buf.forEach(function(_, i) { buf[i] = Math.floor(Math.random() * 1e9); });
+    for (var i = 0; i < 6; i++) code += alphabet[buf[i] % alphabet.length];
+    return code;
+  }
+  function remoteTopicFor(code) { return REMOTE_TOPIC_PREFIX + '-' + code.toLowerCase(); }
+  function remoteCloseSignal() {
+    if (remoteSignalTimer) { clearTimeout(remoteSignalTimer); remoteSignalTimer = null; }
+    if (remoteSignalWs) {
+      try { remoteSignalWs.onmessage = null; remoteSignalWs.close(); } catch (e) {}
+      remoteSignalWs = null;
+    }
+    remoteChunks = {};
+  }
+  async function remotePublish(topic, kind, session, payloadObj) {
+    var envelopes = remoteMakeEnvelopes(kind, session, JSON.stringify(payloadObj), Date.now());
+    for (var i = 0; i < envelopes.length; i++) {
+      var resp = await fetch('https://ntfy.sh/' + topic, {
+        method: 'POST', body: JSON.stringify(envelopes[i])
+      });
+      if (!resp.ok) throw new Error('relay publish failed: ' + resp.status);
+    }
+  }
+  // Subscribe; onPayload(kind, obj) for fresh, complete messages.
+  function remoteSubscribe(topic, onPayload, onError) {
+    remoteCloseSignal();
+    var ws = new WebSocket('wss://ntfy.sh/' + topic + '/ws?since=10m');
+    remoteSignalWs = ws;
+    ws.onmessage = function(ev) {
+      try {
+        var msg = JSON.parse(ev.data);
+        if (!msg || msg.event !== 'message' || !msg.message) return;
+        var env = JSON.parse(msg.message);
+        if (!env || env.v !== 1 || !env.kind || !env.session) return;
+        if (Date.now() - (env.ts || 0) > 10 * 60 * 1000) return; // stale
+        var full = remoteFeedChunk(remoteChunks, env);
+        if (full === null) return;
+        onPayload(env.kind, env.session, JSON.parse(full));
+      } catch (e) { /* ignore junk on a public topic */ }
+    };
+    ws.onerror = function() { if (onError) onError(); };
+    return ws;
+  }
+  function remoteAttachReceiverTrackHandler(pc) {
+    pc.addEventListener('track', function(ev) {
+      remoteInputStream = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
+      attachRemoteAudioPump(remoteInputStream);
+      if (ev.receiver && 'jitterBufferTarget' in ev.receiver) {
+        try { ev.receiver.jitterBufferTarget = 25; } catch (e) {}
+      }
+      var useBtn = document.getElementById('remoteUseBtn');
+      if (useBtn && remoteConnected) useBtn.disabled = false;
+      if (remoteConnected) remoteSetStatus('Connected. Tap "Use Remote Mic & Start" to listen.');
+    });
+  }
+  async function remoteMicStartRoom() {
+    try {
+      if (!window.RTCPeerConnection) { remoteSetStatus('WebRTC is not available in this browser/view.'); return; }
+      remoteTeardownPeerOnly(); remoteCloseSignal();
+      remoteSetStatus('Starting microphone…');
+      remoteLocalStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+      await startForegroundServiceSafe();
+      remotePeer = remoteNewPeer();
+      var pc = remotePeer;
+      remoteLocalStream.getTracks().forEach(function(t) { pc.addTrack(t, remoteLocalStream); });
+      var offer = await pc.createOffer();
+      await remoteSetLocalMunged(pc, offer);
+      await remoteWaitIce(pc);
+      var code = remoteRandomCode();
+      remoteSessionId = code + '-' + Date.now().toString(36);
+      var session = remoteSessionId;
+      var topic = remoteTopicFor(code);
+      var display = document.getElementById('remoteRoomCodeDisplay');
+      display.textContent = code; display.classList.remove('hidden');
+      // Subscribe BEFORE publishing so the answer cannot be missed.
+      remoteSubscribe(topic, async function(kind, sess, obj) {
+        if (kind !== 'answer' || sess !== session) return;
+        if (remotePeer !== pc || pc.signalingState !== 'have-local-offer') return;
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(obj));
+          remoteSetStatus('Other phone found. Connecting…');
+        } catch (e) { console.error(e); }
+      }, function() {
+        if (!remoteConnected) remoteSetStatus('Could not reach the connecting service. Check internet (hotspot) and try again.');
+      });
+      remoteSetStatus('Room ' + code + ' is open. On the other phone, type this code and tap Connect.');
+      await remotePublish(topic, 'offer', session,
+        { type: pc.localDescription.type, sdp: remoteMungeOpusSdp(pc.localDescription.sdp) });
+      remoteSignalTimer = setTimeout(function() {
+        if (!remoteConnected && remotePeer === pc)
+          remoteSetStatus('Still waiting. Check the other phone typed code ' + code + ' and has internet.');
+      }, 180000);
+    } catch (err) {
+      console.error(err);
+      if (remoteRole === 'mic') await stopForegroundServiceSafe();
+      remoteSetStatus('Could not start. Allow microphone permission and check internet, then try again.');
+    }
+  }
+  async function remoteReceiverJoinRoom() {
+    try {
+      if (!window.RTCPeerConnection) { remoteSetStatus('WebRTC is not available in this browser/view.'); return; }
+      var code = remoteCleanCodeInput(document.getElementById('remoteRoomCodeInput').value);
+      if (code.length !== 6) { remoteSetStatus('Type the 6-letter code from the mic phone first.'); return; }
+      remoteTeardownPeerOnly(); remoteCloseSignal();
+      remotePeer = remoteNewPeer();
+      var pc = remotePeer;
+      remoteAttachReceiverTrackHandler(pc);
+      var topic = remoteTopicFor(code);
+      var answered = false;
+      remoteSetStatus('Looking for room ' + code + '…');
+      remoteSubscribe(topic, async function(kind, sess, obj) {
+        if (kind !== 'offer' || answered || remotePeer !== pc) return;
+        answered = true;
+        try {
+          remoteSessionId = sess;
+          await pc.setRemoteDescription(new RTCSessionDescription(obj));
+          var answer = await pc.createAnswer();
+          await remoteSetLocalMunged(pc, answer);
+          await remoteWaitIce(pc);
+          await remotePublish(topic, 'answer', sess,
+            { type: pc.localDescription.type, sdp: remoteMungeOpusSdp(pc.localDescription.sdp) });
+          remoteSetStatus('Mic phone found. Connecting…');
+        } catch (e) {
+          console.error(e);
+          remoteSetStatus('Connection failed. Tap Disconnect, then try again.');
+        }
+      }, function() {
+        if (!answered) remoteSetStatus('Could not reach the connecting service. Check internet (hotspot) and try again.');
+      });
+      remoteSignalTimer = setTimeout(function() {
+        if (!answered && remotePeer === pc)
+          remoteSetStatus('No mic phone found for code ' + code + '. Check the code, and that the mic phone tapped Start Mic first.');
+      }, 60000);
+    } catch (err) {
+      console.error(err);
+      remoteSetStatus('Could not connect. Check internet, then try again.');
     }
   }
   async function remoteMicMakeOffer() {
@@ -2695,6 +2891,10 @@ RUN 40 PLAN (not in this file — needs server/native work):
     // Stop processing first (stop-always-wins), then tear down WebRTC.
     if (remoteUseAsSource && (isEngineRunning || userWantsEngineActive)) await stopAudioEngine();
     remoteUseAsSource = false;
+    remoteCloseSignal();
+    remoteSessionId = null;
+    var rd = document.getElementById('remoteRoomCodeDisplay');
+    if (rd) { rd.textContent = ''; rd.classList.add('hidden'); }
     remoteTeardownPeerOnly();
     if (wasMicPhone) await stopForegroundServiceSafe();
     remoteRole = null;
