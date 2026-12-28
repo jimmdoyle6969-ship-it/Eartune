@@ -1,4 +1,45 @@
 <!DOCTYPE html>
+<!--
+====================================================================
+EarTune RUN 39 TEST PAGE v2 (Gemini review fixes applied — NOT deployed)
+Base: run 39 test v1 (run 38 final + Remote Mic prototype).
+All run 38 features/fixes preserved unchanged: locked built-in
+profiles, custom audiogram sliders, reset audiogram, maximum
+battery saver (permanent), stop-always-wins engine generation.
+
+RUN 39 v2 — GEMINI REVIEW FIXES APPLIED:
+1. Hidden muted <audio> pump element attached to the remote stream
+   on track event and in remoteUseRemoteMic(), cleared on teardown
+   (Chromium crbug 933677: WebRTC stream into createMediaStreamSource
+   can be silent without an <audio> element pumping the decoder).
+2. Mic phone starts the foreground service right after getUserMedia
+   succeeds (notification: "EarTune Remote Mic Active"), stops it on
+   disconnect — so backgrounding/screen-lock does not kill capture.
+3. connectionState 'disconnected' gets a 7s grace period (cancelled
+   on reconnect); immediate teardown only on 'failed'/'closed'.
+4. Mic capture constraints echoCancellation/noiseSuppression/
+   autoGainControl all false (no speaker on table phone; avoids
+   double-compression with receiver WDRC).
+5. Double-tap guard in remoteMicAcceptAnswer (signalingState check).
+6. #activeMicLabel updates for Remote Mic (listening / connected).
+7. Opus SDP munging on offer+answer: maxaveragebitrate=64000,
+   sprop-maxcapturerate=48000, maxplaybackrate=48000, stereo=0,
+   usedtx=0, useinbandfec=1 (fullband treble for consonants).
+8. Receiver jitterBufferTarget=25ms when supported.
+
+RUN 40 PLAN (not in this file — needs server/native work):
+- Cloudflare Worker + Durable Object signaling with persistent
+  4-digit room code (replaces manual base64 code exchange).
+- Cloudflare Realtime TURN (ephemeral credentials minted by the
+  Worker) for mobile data / AP-isolated Wi-Fi.
+- Native FGS types: microphone type on mic phone, mediaPlayback
+  type on receiver; Android 14+ FOREGROUND_SERVICE_* permissions;
+  mediaPlaybackRequiresUserGesture=false in MainActivity.
+- Native SCO escape hatch (forceMediaAudioMode: MODE_NORMAL +
+  clearCommunicationDevice) if Bluetooth earbuds drop to HFP/SCO.
+- Test wired vs Bluetooth receiver; hotspot trick when no router.
+====================================================================
+-->
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
@@ -359,6 +400,15 @@
     }
     body.battery-saver .pulse-ring { animation: none !important; display: none !important; }
     body.battery-saver * { transition: none !important; }
+    /* ===== Run 39: Remote Mic panel (no animations: battery-saver safe) ===== */
+    .remote-btn { display:block; width:100%; min-height:64px; border-radius:18px; font-size:17px; font-weight:800; padding:14px 16px; cursor:pointer; border:1.5px solid rgba(56,189,248,0.5); background:rgba(14,116,233,0.28); color:#e0f2fe; }
+    .remote-btn.secondary { background:rgba(30,41,59,0.85); border-color:rgba(148,163,184,0.4); color:#e2e8f0; }
+    .remote-btn.danger { background:rgba(190,18,60,0.30); border-color:rgba(244,63,94,0.55); color:#ffe4e6; }
+    .remote-btn:disabled { opacity:0.4; cursor:default; }
+    .remote-code { width:100%; min-height:84px; border-radius:14px; background:rgba(2,6,23,0.75); border:1px solid rgba(148,163,184,0.35); color:#e2e8f0; font-size:12px; line-height:1.4; padding:10px; word-break:break-all; }
+    .remote-step { font-size:15px; line-height:1.55; color:#e2e8f0; }
+    .remote-status { font-size:15px; font-weight:800; line-height:1.45; color:#7dd3fc; }
+
   </style>
 </head>
 <body class="battery-saver">
@@ -528,6 +578,45 @@
           </label>
         </div>
 
+      </div>
+
+      <!-- ===== Run 39: Remote Mic ===== -->
+      <div class="bubble-card" style="padding:20px 18px;display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <h2 style="font-size:17px;font-weight:800;color:#ffffff;">Remote Mic (Test)</h2>
+          <p style="font-size:13.5px;color:#cbd5e1;line-height:1.55;margin-top:4px;">Use a second phone as the microphone — for example on the table — and hear it through this phone's EarTune settings. Both phones must have EarTune open and be on the same Wi-Fi.</p>
+        </div>
+        <p id="remoteStatus" class="remote-status" role="status">Remote Mic is off.</p>
+
+        <div id="remoteRoleChoice" style="display:flex;flex-direction:column;gap:10px;">
+          <button class="remote-btn" onclick="remoteChooseRole('mic')">This phone is the Mic</button>
+          <button class="remote-btn secondary" onclick="remoteChooseRole('receiver')">This phone receives</button>
+        </div>
+
+        <div id="remoteMicPanel" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <p class="remote-step"><strong>Step 1.</strong> Tap the big button. This phone starts listening and makes a pairing code.</p>
+          <button id="remoteMakeOfferBtn" class="remote-btn" onclick="remoteMicMakeOffer()">Start Mic &amp; Make Code</button>
+          <p class="remote-step"><strong>Step 2.</strong> Copy this code and send it to the receiving phone (text message works).</p>
+          <textarea id="remoteOfferCode" class="remote-code" readonly placeholder="Your pairing code will appear here"></textarea>
+          <button class="remote-btn secondary" onclick="remoteCopyCode('remoteOfferCode')">Copy Code</button>
+          <p class="remote-step"><strong>Step 3.</strong> The receiving phone will give back an answer code. Paste it here, then tap Connect.</p>
+          <textarea id="remoteAnswerPaste" class="remote-code" placeholder="Paste the answer code here"></textarea>
+          <button id="remoteConnectBtn" class="remote-btn" onclick="remoteMicAcceptAnswer()">Connect</button>
+        </div>
+
+        <div id="remoteReceiverPanel" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <p class="remote-step"><strong>Step 1.</strong> Paste the code from the mic phone here.</p>
+          <textarea id="remoteOfferPaste" class="remote-code" placeholder="Paste the mic phone's code here"></textarea>
+          <button id="remoteMakeAnswerBtn" class="remote-btn" onclick="remoteReceiverMakeAnswer()">Make Answer Code</button>
+          <p class="remote-step"><strong>Step 2.</strong> Copy this answer code and send it back to the mic phone.</p>
+          <textarea id="remoteAnswerCode" class="remote-code" readonly placeholder="Your answer code will appear here"></textarea>
+          <button class="remote-btn secondary" onclick="remoteCopyCode('remoteAnswerCode')">Copy Answer Code</button>
+          <p class="remote-step"><strong>Step 3.</strong> When it says Connected, tap the big button to hear the remote mic through EarTune.</p>
+          <button id="remoteUseBtn" class="remote-btn" onclick="remoteUseRemoteMic()" disabled>Use Remote Mic &amp; Start</button>
+          <button class="remote-btn secondary" onclick="remoteUseLocalMic()">Use This Phone's Mic Instead</button>
+        </div>
+
+        <button id="remoteDisconnectBtn" class="remote-btn danger hidden" onclick="remoteDisconnect()">Disconnect Remote Mic</button>
       </div>
     </section>
 
@@ -1212,7 +1301,12 @@
     try {
       await fg.addListener('buttonClicked', async function(event) {
         var btnId = Number(event && event.buttonId);
-        if (btnId === FG_BTN_STOP) await stopAudioEngine();
+        if (btnId === FG_BTN_STOP) {
+          // On the mic phone the notification guards Remote Mic, not
+          // Live Assist: Stop disconnects the remote session.
+          if (typeof remoteRole !== 'undefined' && remoteRole === 'mic' && remotePeer) await remoteDisconnect();
+          else await stopAudioEngine();
+        }
       });
       fgListenerRegistered = true;
     } catch (e) {}
@@ -1223,12 +1317,18 @@
     if (!fg) return;
     try {
       if (typeof fg.requestPermissions === 'function') await fg.requestPermissions();
-      var titleText = isInterruptedByCall
-        ? 'EarTune Paused for Phone Call'
-        : 'EarTune Live Assist Active';
-      var bodyText = isInterruptedByCall
-        ? 'Will resume automatically when call ends'
-        : ('Profile: ' + currentProfile.name);
+      var isRemoteMicPhone = (typeof remoteRole !== 'undefined' && remoteRole === 'mic' &&
+        typeof remoteLocalStream !== 'undefined' && !!remoteLocalStream);
+      var titleText = isRemoteMicPhone
+        ? 'EarTune Remote Mic Active'
+        : (isInterruptedByCall
+          ? 'EarTune Paused for Phone Call'
+          : 'EarTune Live Assist Active');
+      var bodyText = isRemoteMicPhone
+        ? 'This phone is the microphone for the receiving phone'
+        : (isInterruptedByCall
+          ? 'Will resume automatically when call ends'
+          : ('Profile: ' + currentProfile.name));
       await fg.startForegroundService({
         id: FG_SERVICE_ID,
         title: titleText,
@@ -1330,7 +1430,12 @@
   function updateActiveMicLabel() {
     var el = document.getElementById('activeMicLabel');
     if (!el) return;
-    if (micStream && isEngineRunning) {
+    if (typeof remoteUseAsSource !== 'undefined' && remoteUseAsSource &&
+        typeof remoteInputStream !== 'undefined' && remoteInputStream) {
+      el.textContent = isEngineRunning
+        ? 'Listening through: Remote Mic'
+        : 'Listening through: Remote Mic (connected)';
+    } else if (micStream && isEngineRunning) {
       var t = micStream.getAudioTracks()[0];
       el.textContent = 'Listening through: ' + (t && t.label ? t.label : 'phone microphone');
     } else {
@@ -1404,7 +1509,15 @@
     if (!isSilentRecovery) hideMicError();
     userWantsEngineActive = true;
     try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      var usingRemote = !!(remoteUseAsSource && remoteInputStream);
+      if (remoteRole === 'mic' && remotePeer) {
+        // This phone is the remote mic; Live Assist processing belongs
+        // on the receiving phone. Do not start a local engine here.
+        userWantsEngineActive = false;
+        remoteSetStatus('This phone is the Remote Mic. Use the receiving phone to listen.');
+        return;
+      }
+      if (!usingRemote && (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)) {
         userWantsEngineActive = false;
         isEngineRunning = false;
         reportEngineState();
@@ -1429,7 +1542,7 @@
         try { await audioCtx.resume(); } catch(e3) {}
       }
 
-      var deviceId = document.getElementById('micSelect').value;
+      var deviceId = usingRemote ? '' : document.getElementById('micSelect').value;
       if (hardwareMode === 'bluetooth' && !deviceId && navigator.mediaDevices.enumerateDevices) {
         try {
           var devs = await navigator.mediaDevices.enumerateDevices();
@@ -1437,7 +1550,7 @@
         } catch (e4) {}
       }
 
-      var newStream = await navigator.mediaDevices.getUserMedia({
+      var newStream = usingRemote ? remoteInputStream : await navigator.mediaDevices.getUserMedia({
         audio: {
           deviceId: deviceId ? { exact: deviceId } : undefined,
           echoCancellation: false,
@@ -1449,13 +1562,15 @@
       // A stop (or newer start) landed while the mic was opening.
       // Kill this stream and bail — the newer command owns the engine.
       if (myGeneration !== engineGeneration || !userWantsEngineActive) {
-        newStream.getTracks().forEach(function(t) { try { t.stop(); } catch (e) {} });
+        if (!usingRemote) newStream.getTracks().forEach(function(t) { try { t.stop(); } catch (e) {} });
         return;
       }
       if (micStream) micStream.getTracks().forEach(function(t) { try { t.stop(); } catch (e) {} });
-      micStream = newStream;
+      // Remote stream is owned by the peer connection, not the engine:
+      // keep micStream null so STOP never kills the remote tracks.
+      micStream = usingRemote ? null : newStream;
 
-      var audioTrack = micStream.getAudioTracks()[0];
+      var audioTrack = usingRemote ? null : micStream.getAudioTracks()[0];
       if (audioTrack) {
         audioTrack.onmute = function() {
           if (userWantsEngineActive && !isInterruptedByCall) enterCallPausedState();
@@ -1468,11 +1583,11 @@
         };
       }
 
-      populateMicList();
+      if (!usingRemote) populateMicList();
       updateActiveMicLabel();
 
       disconnectAudioNodes();
-      sourceNode = audioCtx.createMediaStreamSource(micStream);
+      sourceNode = audioCtx.createMediaStreamSource(usingRemote ? remoteInputStream : micStream);
 
       highPassNode = audioCtx.createBiquadFilter();
       highPassNode.type = 'highpass';
@@ -1603,6 +1718,7 @@
     setMediaSessionState('none');
     await stopForegroundServiceSafe();
     if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
+    updateActiveMicLabel();
     updatePowerUI(false);
     drawIdleVisualizer();
   }
@@ -2270,6 +2386,329 @@
     }
     if (v === null || v === undefined || v < 0) v = 50;
     updateMediaVolumeUI(v);
+  }
+
+  /* ================= Run 39: Remote Mic (WebRTC prototype) =================
+     Manual pairing-code signaling (no server). Audio only.
+     Mic phone: offer code -> receiver: answer code -> mic pastes answer.
+     Receiver routes remote stream into the existing processing chain.
+     No polling, no animation: status is event-driven (battery-saver safe). */
+  var remoteRole = null;            // 'mic' | 'receiver' | null
+  var remotePeer = null;            // RTCPeerConnection
+  var remoteLocalStream = null;     // mic phone capture stream
+  var remoteInputStream = null;     // receiver: incoming stream
+  var remoteUseAsSource = false;    // receiver: engine source = remote
+  var remoteConnected = false;
+  var remoteAudioPumpEl = null;     // hidden muted <audio> (crbug 933677)
+  var remoteDisconnectTimer = null; // 'disconnected' grace period
+
+  // Chromium/WebView: a WebRTC stream fed only into
+  // createMediaStreamSource() can produce silence unless the same
+  // stream is also attached to an <audio> element. Muted, so no
+  // raw double audio — it just forces the decoder to pump.
+  function attachRemoteAudioPump(stream) {
+    if (!stream) return;
+    if (!remoteAudioPumpEl) {
+      remoteAudioPumpEl = document.createElement('audio');
+      remoteAudioPumpEl.setAttribute('playsinline', '');
+      remoteAudioPumpEl.muted = true;
+      remoteAudioPumpEl.style.display = 'none';
+      document.body.appendChild(remoteAudioPumpEl);
+    }
+    if (remoteAudioPumpEl.srcObject !== stream) remoteAudioPumpEl.srcObject = stream;
+    var pr = remoteAudioPumpEl.play();
+    if (pr && pr.catch) pr.catch(function(e) {
+      console.warn('Remote audio pump play blocked:', e);
+    });
+  }
+  function clearRemoteAudioPump() {
+    if (remoteAudioPumpEl) {
+      try { remoteAudioPumpEl.pause(); } catch (e) {}
+      remoteAudioPumpEl.srcObject = null;
+    }
+  }
+  function remoteClearDisconnectTimer() {
+    if (remoteDisconnectTimer) { clearTimeout(remoteDisconnectTimer); remoteDisconnectTimer = null; }
+  }
+  // Opus fmtp munging: fullband 48kHz, 64kbps mono, no DTX chopping
+  // quiet consonants, in-band FEC on. Preserves other fmtp params.
+  function remoteMungeOpusSdp(sdp) {
+    try {
+      var params = {
+        'maxaveragebitrate': '64000',
+        'sprop-maxcapturerate': '48000',
+        'maxplaybackrate': '48000',
+        'stereo': '0',
+        'usedtx': '0',
+        'useinbandfec': '1'
+      };
+      var lines = String(sdp).split(/\r\n|\n/);
+      var opusPts = [];
+      lines.forEach(function(l) {
+        var m = l.match(/^a=rtpmap:(\d+)\s+opus\//i);
+        if (m) opusPts.push(m[1]);
+      });
+      if (!opusPts.length) return sdp;
+      opusPts.forEach(function(pt) {
+        var fmtpIdx = -1;
+        for (var i = 0; i < lines.length; i++) {
+          if (lines[i].indexOf('a=fmtp:' + pt + ' ') === 0) { fmtpIdx = i; break; }
+        }
+        var existing = {};
+        if (fmtpIdx >= 0) {
+          lines[fmtpIdx].slice(('a=fmtp:' + pt + ' ').length).split(';').forEach(function(kv) {
+            var eq = kv.indexOf('=');
+            if (eq > 0) existing[kv.slice(0, eq).trim()] = kv.slice(eq + 1).trim();
+            else if (kv.trim()) existing[kv.trim()] = null;
+          });
+        }
+        Object.keys(params).forEach(function(k) { existing[k] = params[k]; });
+        var parts = Object.keys(existing).map(function(k) {
+          return existing[k] === null ? k : k + '=' + existing[k];
+        });
+        var fmtpLine = 'a=fmtp:' + pt + ' ' + parts.join(';');
+        if (fmtpIdx >= 0) lines[fmtpIdx] = fmtpLine;
+        else {
+          for (var j = 0; j < lines.length; j++) {
+            if (lines[j].indexOf('a=rtpmap:' + pt + ' ') === 0) {
+              lines.splice(j + 1, 0, fmtpLine);
+              break;
+            }
+          }
+        }
+      });
+      return lines.join('\r\n') + '\r\n';
+    } catch (e) { return sdp; }
+  }
+  async function remoteSetLocalMunged(pc, desc) {
+    try {
+      await pc.setLocalDescription({ type: desc.type, sdp: remoteMungeOpusSdp(desc.sdp) });
+    } catch (e) {
+      await pc.setLocalDescription(desc); // fall back unmunged
+    }
+  }
+
+  function remoteSetStatus(msg) {
+    var el = document.getElementById('remoteStatus');
+    if (el) el.textContent = msg;
+  }
+  function remoteShow(id, show) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (show) el.classList.remove('hidden'); else el.classList.add('hidden');
+  }
+  function remoteChooseRole(role) {
+    remoteRole = role;
+    remoteShow('remoteRoleChoice', false);
+    remoteShow('remoteMicPanel', role === 'mic');
+    remoteShow('remoteReceiverPanel', role === 'receiver');
+    remoteShow('remoteDisconnectBtn', true);
+    remoteSetStatus(role === 'mic'
+      ? 'This phone will be the microphone. Follow the steps.'
+      : 'This phone will receive. Follow the steps.');
+  }
+  function remoteEncode(obj) {
+    return btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+  }
+  function remoteDecode(text) {
+    return JSON.parse(decodeURIComponent(escape(atob(String(text).trim()))));
+  }
+  function remoteWaitIce(pc) {
+    return new Promise(function(resolve) {
+      if (pc.iceGatheringState === 'complete') { resolve(); return; }
+      var done = false;
+      function finish() { if (!done) { done = true; resolve(); } }
+      pc.addEventListener('icegatheringstatechange', function() {
+        if (pc.iceGatheringState === 'complete') finish();
+      });
+      setTimeout(finish, 5000); // never hang forever on gathering
+    });
+  }
+  function remoteNewPeer() {
+    var pc = new RTCPeerConnection({
+      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+    });
+    pc.addEventListener('connectionstatechange', function() {
+      var st = pc.connectionState;
+      if (st === 'connected') {
+        remoteClearDisconnectTimer();
+        remoteConnected = true;
+        remoteSetStatus(remoteRole === 'mic'
+          ? 'Connected. This phone is now the microphone. Put it where the talking is.'
+          : 'Connected. Tap "Use Remote Mic & Start" to listen.');
+        var useBtn = document.getElementById('remoteUseBtn');
+        if (useBtn && remoteInputStream) useBtn.disabled = false;
+        updateActiveMicLabel();
+      } else if (st === 'disconnected') {
+        // Transient on Wi-Fi (roaming/packet hiccup): 7s grace,
+        // cancelled if it flips back to 'connected'.
+        remoteSetStatus('Connection hiccup — waiting to see if it recovers…');
+        remoteClearDisconnectTimer();
+        remoteDisconnectTimer = setTimeout(function() {
+          remoteDisconnectTimer = null;
+          if (remotePeer !== pc || pc.connectionState === 'connected') return;
+          remoteConnected = false;
+          remoteSetStatus('Remote Mic disconnected (disconnected).');
+          var b = document.getElementById('remoteUseBtn');
+          if (b) b.disabled = true;
+          if (remoteUseAsSource && isEngineRunning) stopAudioEngine();
+          updateActiveMicLabel();
+        }, 7000);
+      } else if (st === 'failed' || st === 'closed') {
+        remoteClearDisconnectTimer();
+        remoteConnected = false;
+        remoteSetStatus('Remote Mic disconnected (' + st + ').');
+        var b2 = document.getElementById('remoteUseBtn');
+        if (b2) b2.disabled = true;
+        if (remoteUseAsSource && isEngineRunning) stopAudioEngine();
+        updateActiveMicLabel();
+      } else {
+        remoteSetStatus('Connecting… (' + st + ')');
+      }
+    });
+    return pc;
+  }
+  async function remoteCopyCode(id) {
+    var el = document.getElementById(id);
+    if (!el || !el.value) { remoteSetStatus('No code yet — make one first.'); return; }
+    try {
+      await navigator.clipboard.writeText(el.value);
+      remoteSetStatus('Code copied. Send it to the other phone.');
+    } catch (e) {
+      el.focus(); el.select();
+      try { document.execCommand('copy'); remoteSetStatus('Code copied. Send it to the other phone.'); }
+      catch (e2) { remoteSetStatus('Copy did not work — press and hold the code to copy it.'); }
+    }
+  }
+  async function remoteMicMakeOffer() {
+    try {
+      if (!window.RTCPeerConnection) { remoteSetStatus('WebRTC is not available in this browser/view.'); return; }
+      remoteTeardownPeerOnly();
+      remoteSetStatus('Starting microphone…');
+      // All processing OFF: table phone has no speaker (no echo to
+      // cancel), and AGC/NS would double-pump against receiver WDRC.
+      remoteLocalStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+      // Foreground service NOW, while app is visible, so switching
+      // apps / screen lock does not mute or kill capture.
+      await startForegroundServiceSafe();
+      remotePeer = remoteNewPeer();
+      remoteLocalStream.getTracks().forEach(function(t) { remotePeer.addTrack(t, remoteLocalStream); });
+      var offer = await remotePeer.createOffer();
+      await remoteSetLocalMunged(remotePeer, offer);
+      remoteSetStatus('Making pairing code…');
+      await remoteWaitIce(remotePeer);
+      document.getElementById('remoteOfferCode').value =
+        remoteEncode({ type: remotePeer.localDescription.type, sdp: remoteMungeOpusSdp(remotePeer.localDescription.sdp) });
+      remoteSetStatus('Code ready. Copy it and send it to the receiving phone.');
+    } catch (err) {
+      console.error(err);
+      if (remoteRole === 'mic') await stopForegroundServiceSafe();
+      remoteSetStatus('Could not start the mic. Allow microphone permission, then try again.');
+    }
+  }
+  async function remoteMicAcceptAnswer() {
+    try {
+      if (!remotePeer) { remoteSetStatus('Make your code first (Step 1).'); return; }
+      if (remotePeer.signalingState !== 'have-local-offer') {
+        remoteSetStatus(remoteConnected ? 'Already connected.' : 'Connecting… keep both phones on the same Wi-Fi.');
+        return;
+      }
+      var text = document.getElementById('remoteAnswerPaste').value;
+      if (!text.trim()) { remoteSetStatus('Paste the answer code first.'); return; }
+      var answer = remoteDecode(text);
+      await remotePeer.setRemoteDescription(new RTCSessionDescription(answer));
+      remoteSetStatus('Connecting… keep both phones on the same Wi-Fi.');
+    } catch (err) {
+      console.error(err);
+      remoteSetStatus('That answer code did not work. Check it copied completely.');
+    }
+  }
+  async function remoteReceiverMakeAnswer() {
+    try {
+      if (!window.RTCPeerConnection) { remoteSetStatus('WebRTC is not available in this browser/view.'); return; }
+      var text = document.getElementById('remoteOfferPaste').value;
+      if (!text.trim()) { remoteSetStatus('Paste the mic phone code first.'); return; }
+      remoteTeardownPeerOnly();
+      remotePeer = remoteNewPeer();
+      remotePeer.addEventListener('track', function(ev) {
+        remoteInputStream = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
+        attachRemoteAudioPump(remoteInputStream);
+        if (ev.receiver && 'jitterBufferTarget' in ev.receiver) {
+          try { ev.receiver.jitterBufferTarget = 25; } catch (e) {}
+        }
+        var useBtn = document.getElementById('remoteUseBtn');
+        if (useBtn && remoteConnected) useBtn.disabled = false;
+        if (remoteConnected) remoteSetStatus('Connected. Tap "Use Remote Mic & Start" to listen.');
+      });
+      var offer = remoteDecode(text);
+      await remotePeer.setRemoteDescription(new RTCSessionDescription(offer));
+      var answer = await remotePeer.createAnswer();
+      await remoteSetLocalMunged(remotePeer, answer);
+      remoteSetStatus('Making answer code…');
+      await remoteWaitIce(remotePeer);
+      document.getElementById('remoteAnswerCode').value =
+        remoteEncode({ type: remotePeer.localDescription.type, sdp: remoteMungeOpusSdp(remotePeer.localDescription.sdp) });
+      remoteSetStatus('Answer ready. Copy it and send it back to the mic phone.');
+    } catch (err) {
+      console.error(err);
+      remoteSetStatus('That code did not work. Check it copied completely.');
+    }
+  }
+  async function remoteUseRemoteMic() {
+    if (!remoteInputStream) { remoteSetStatus('Not connected yet. Finish the pairing steps.'); return; }
+    remoteUseAsSource = true;
+    attachRemoteAudioPump(remoteInputStream); // inside tap gesture
+    remoteSetStatus('Listening through the Remote Mic. The big STOP button still stops everything.');
+    updateActiveMicLabel();
+    if (isEngineRunning || userWantsEngineActive) await stopAudioEngine();
+    await startAudioEngine(false);
+  }
+  async function remoteUseLocalMic() {
+    remoteUseAsSource = false;
+    updateActiveMicLabel();
+    remoteSetStatus(remoteConnected
+      ? 'Back to this phone\'s mic. Remote Mic stays connected if you want it again.'
+      : 'Using this phone\'s mic.');
+    if (isEngineRunning || userWantsEngineActive) {
+      await stopAudioEngine();
+      await startAudioEngine(false);
+    }
+  }
+  function remoteTeardownPeerOnly() {
+    remoteClearDisconnectTimer();
+    clearRemoteAudioPump();
+    if (remotePeer) { try { remotePeer.close(); } catch (e) {} remotePeer = null; }
+    if (remoteLocalStream) {
+      remoteLocalStream.getTracks().forEach(function(t) { try { t.stop(); } catch (e) {} });
+      remoteLocalStream = null;
+    }
+    if (remoteInputStream) {
+      remoteInputStream.getTracks().forEach(function(t) { try { t.stop(); } catch (e) {} });
+      remoteInputStream = null;
+    }
+    remoteConnected = false;
+  }
+  async function remoteDisconnect() {
+    var wasMicPhone = (remoteRole === 'mic');
+    // Stop processing first (stop-always-wins), then tear down WebRTC.
+    if (remoteUseAsSource && (isEngineRunning || userWantsEngineActive)) await stopAudioEngine();
+    remoteUseAsSource = false;
+    remoteTeardownPeerOnly();
+    if (wasMicPhone) await stopForegroundServiceSafe();
+    remoteRole = null;
+    updateActiveMicLabel();
+    ['remoteOfferCode','remoteAnswerPaste','remoteOfferPaste','remoteAnswerCode'].forEach(function(id) {
+      var el = document.getElementById(id); if (el) el.value = '';
+    });
+    var useBtn = document.getElementById('remoteUseBtn');
+    if (useBtn) useBtn.disabled = true;
+    remoteShow('remoteMicPanel', false);
+    remoteShow('remoteReceiverPanel', false);
+    remoteShow('remoteDisconnectBtn', false);
+    remoteShow('remoteRoleChoice', true);
+    remoteSetStatus('Remote Mic is off.');
   }
 </script>
 </body>
