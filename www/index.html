@@ -12,8 +12,7 @@
     html, body { max-width: 100%; overflow-x: hidden; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      background: radial-gradient(circle at 15% 0%, #172554 0%, #0b1120 48%, #070b14 100%);
-      background-attachment: fixed;
+      background: #05070f;
       color: #f8fafc;
       min-height: 100vh;
       padding-bottom: max(100px, env(safe-area-inset-bottom));
@@ -56,29 +55,83 @@
     .min-w-0 { min-width: 0; }
     .min-w-\[180px\] { min-width: 180px; }
 
+    /* Aurora background & vignette */
+    @keyframes auroraDrift {
+      0% { transform: translate(-6%, -4%) rotate(0deg) scale(1); }
+      50% { transform: translate(5%, 6%) rotate(8deg) scale(1.18); }
+      100% { transform: translate(-6%, -4%) rotate(0deg) scale(1); }
+    }
+    @keyframes orbPulse {
+      0%, 100% { box-shadow: 0 0 55px rgba(34,211,238,.55), 0 0 120px rgba(129,140,248,.35), inset 0 0 40px rgba(255,255,255,.22); }
+      50% { box-shadow: 0 0 85px rgba(232,121,249,.6), 0 0 160px rgba(34,211,238,.4), inset 0 0 55px rgba(255,255,255,.3); }
+    }
+    @keyframes shimmerText {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+
+    body::before, body::after {
+      content: "";
+      position: fixed;
+      inset: -25%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    body::before {
+      background:
+        radial-gradient(42% 34% at 18% 12%, rgba(34,211,238,.34), transparent 70%),
+        radial-gradient(40% 36% at 86% 18%, rgba(232,121,249,.28), transparent 70%),
+        radial-gradient(46% 40% at 55% 92%, rgba(99,102,241,.32), transparent 70%),
+        radial-gradient(30% 26% at 78% 68%, rgba(45,212,191,.22), transparent 70%);
+      filter: blur(14px);
+      animation: auroraDrift 26s ease-in-out infinite;
+    }
+    body::after {
+      background: radial-gradient(120% 90% at 50% 0%, transparent 55%, rgba(0,0,0,.55) 100%);
+    }
+    body > * { position: relative; z-index: 1; }
+
     header.sticky {
       padding-top: max(14px, env(safe-area-inset-top));
-      background: rgba(11, 17, 32, 0.78);
+      background: rgba(5, 8, 18, 0.62);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+    }
+    header h1 {
+      font-size: 21px !important;
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #67e8f9, #a5b4fc, #f0abfc, #67e8f9);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+      animation: shimmerText 7s linear infinite;
     }
 
     /* Bubbly Glass Cards */
     .bubble-card {
-      background: linear-gradient(165deg, rgba(30, 41, 59, 0.68) 0%, rgba(15, 23, 42, 0.82) 100%);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-top-color: rgba(255, 255, 255, 0.16);
-      border-radius: 28px;
-      box-shadow: 0 14px 34px -8px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.035) 42%, rgba(15,23,42,.55));
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border: 1px solid rgba(165, 180, 252, 0.28);
+      border-top-color: rgba(255, 255, 255, 0.28);
+      border-radius: 32px;
+      box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(56,189,248,.05), inset 0 1px 0 rgba(255,255,255,.14);
     }
 
     .bubble-subcard {
-      background: rgba(15, 23, 42, 0.65);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      border-radius: 22px;
+      background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(2,6,23,.42));
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 24px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
     /* Pill Navigation */
@@ -88,14 +141,14 @@
       gap: 6px;
       padding: 6px;
       border-radius: 9999px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: inset 0 2px 6px rgba(2, 6, 23, 0.6);
+      background: rgba(2, 6, 23, 0.66);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 14px 34px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.10);
     }
 
     .tab-btn {
       min-height: 44px;
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 700;
       border-radius: 9999px;
       padding: 8px 10px;
@@ -106,9 +159,9 @@
     }
 
     .tab-btn.tab-active {
-      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+      background: linear-gradient(120deg, #22d3ee, #38bdf8 38%, #818cf8 72%, #e879f9);
       color: #ffffff;
-      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.38);
+      box-shadow: 0 0 22px rgba(129,140,248,.75), inset 0 1px 0 rgba(255,255,255,.35);
       transform: scale(1.02);
     }
 
@@ -119,8 +172,8 @@
       padding: 10px 14px;
       font-size: 13px;
       font-weight: 700;
-      border: 1.5px solid rgba(148, 163, 184, 0.18);
-      background: rgba(30, 41, 59, 0.55);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(15,23,42,.55));
       color: #cbd5e1;
       display: flex;
       align-items: center;
@@ -130,20 +183,20 @@
     }
 
     .pill-choice.active {
-      border-color: rgba(56, 189, 248, 0.7);
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(99, 102, 241, 0.24));
+      border-color: rgba(125, 211, 252, 0.85);
+      background: linear-gradient(120deg, rgba(34,211,238,.30), rgba(129,140,248,.30), rgba(232,121,249,.24));
       color: #ffffff;
-      box-shadow: 0 6px 16px rgba(14, 165, 233, 0.22);
+      box-shadow: 0 0 18px rgba(34,211,238,.55), inset 0 1px 0 rgba(255,255,255,.25);
     }
 
     /* Big Orb Power Button */
     .orb-btn {
-      width: 124px;
-      height: 124px;
+      width: 148px;
+      height: 148px;
       border-radius: 9999px;
-      background: radial-gradient(circle at 32% 28%, #334155 0%, #1e293b 62%, #0f172a 100%);
-      border: 3px solid rgba(148, 163, 184, 0.22);
-      box-shadow: 0 16px 32px rgba(2, 6, 23, 0.65), inset 0 3px 6px rgba(255, 255, 255, 0.14);
+      background: radial-gradient(circle at 32% 26%, #475569 0%, #1e293b 55%, #020617 100%);
+      border: 2px solid rgba(255, 255, 255, 0.20);
+      box-shadow: 0 22px 44px rgba(0,0,0,.70), 0 0 42px rgba(56,189,248,.16), inset 0 4px 10px rgba(255,255,255,.18), inset 0 -14px 24px rgba(0,0,0,.55);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -152,9 +205,10 @@
     }
 
     .orb-btn.orb-active {
-      background: radial-gradient(circle at 32% 28%, #7dd3fc 0%, #0ea5e9 48%, #4f46e5 100%);
-      border-color: #bae6fd;
-      box-shadow: 0 16px 38px rgba(14, 165, 233, 0.45), inset 0 3px 8px rgba(255, 255, 255, 0.45);
+      background: radial-gradient(circle at 32% 24%, #a5f3fc 0%, #22d3ee 34%, #6366f1 72%, #c026d3 108%);
+      border-color: rgba(255, 255, 255, 0.75);
+      box-shadow: 0 22px 50px rgba(56,189,248,.45), 0 0 64px rgba(99,102,241,.55), 0 0 110px rgba(217,70,239,.30), inset 0 4px 12px rgba(255,255,255,.55);
+      animation: orbPulse 3.6s ease-in-out infinite;
     }
 
     /* Plump Tactile Sliders */
@@ -162,10 +216,10 @@
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
-      height: 12px;
+      height: 14px;
       border-radius: 9999px;
-      background: rgba(15, 23, 42, 0.95);
-      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: linear-gradient(90deg, rgba(34,211,238,.35), rgba(99,102,241,.35), rgba(232,121,249,.35));
+      border: 1px solid rgba(255, 255, 255, 0.14);
       outline: none;
       cursor: pointer;
     }
@@ -173,18 +227,34 @@
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 26px;
-      height: 26px;
+      width: 30px;
+      height: 30px;
       border-radius: 9999px;
-      background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 55%, #6366f1 100%);
+      background: linear-gradient(135deg, #a5f3fc, #38bdf8 45%, #e879f9);
       border: 3px solid #ffffff;
-      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.45);
+      box-shadow: 0 0 16px rgba(129,140,248,.95), 0 2px 8px rgba(0,0,0,.5);
       cursor: pointer;
       transition: transform 0.15s ease;
     }
 
     input[type="range"]::-webkit-slider-thumb:active {
       transform: scale(1.15);
+    }
+
+    /* Left / Right Ear Slider Tints (Custom Audiogram Editor) */
+    input[type="range"].range-left {
+      background: linear-gradient(90deg, rgba(14,165,233,0.18), rgba(56,189,248,0.52));
+    }
+    input[type="range"].range-left::-webkit-slider-thumb {
+      background: linear-gradient(135deg, #bae6fd, #38bdf8 55%, #0284c7);
+      box-shadow: 0 4px 14px rgba(56,189,248,0.65), 0 2px 6px rgba(0,0,0,0.45);
+    }
+    input[type="range"].range-right {
+      background: linear-gradient(90deg, rgba(244,63,94,0.18), rgba(251,113,133,0.52));
+    }
+    input[type="range"].range-right::-webkit-slider-thumb {
+      background: linear-gradient(135deg, #fecdd3, #fb7185 55%, #e11d48);
+      box-shadow: 0 4px 14px rgba(244,63,94,0.65), 0 2px 6px rgba(0,0,0,0.45);
     }
 
     /* Pill Toggle Switch */
@@ -200,7 +270,7 @@
       position: absolute;
       cursor: pointer;
       top: 0; left: 0; right: 0; bottom: 0;
-      background-color: rgba(15, 23, 42, 0.9);
+      background-color: rgba(2, 6, 23, 0.75);
       border: 1.5px solid rgba(148, 163, 184, 0.25);
       border-radius: 9999px;
       transition: 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -218,8 +288,9 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.4);
     }
     .switch-wrap input:checked + .switch-slider {
-      background: linear-gradient(135deg, #38bdf8, #6366f1);
-      border-color: #7dd3fc;
+      background: linear-gradient(120deg, #22d3ee, #818cf8, #e879f9);
+      border-color: rgba(255, 255, 255, 0.55);
+      box-shadow: 0 0 18px rgba(99, 102, 241, 0.55);
     }
     .switch-wrap input:checked + .switch-slider::before {
       transform: translateX(21px);
@@ -230,18 +301,19 @@
     .bubble-select, .bubble-input {
       width: 100%;
       min-height: 44px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1.5px solid rgba(148, 163, 184, 0.2);
-      border-radius: 18px;
+      background: rgba(2, 6, 23, 0.66);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
       padding: 10px 14px;
       font-size: 13px;
       color: #f1f5f9;
       font-family: inherit;
-      transition: border-color 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .bubble-select:focus, .bubble-input:focus {
       outline: none;
       border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
     }
 
     .badge-pill {
@@ -251,90 +323,45 @@
       border-radius: 9999px;
     }
 
-    button { cursor: pointer; font-family: inherit; }
+    button { cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent; }
     button:active { transform: scale(0.96); }
 
     table { border-collapse: collapse; width: 100%; }
     .divide-y > tr + tr { border-top: 1px solid rgba(148, 163, 184, 0.12); }
     canvas, svg { max-width: 100%; }
-    #visualizerCanvas { width: 100% !important; max-width: 100%; display: block; border-radius: 20px; }
+    #visualizerCanvas {
+      width: 100% !important;
+      max-width: 100%;
+      display: block;
+      border-radius: 24px !important;
+      box-shadow: inset 0 0 32px rgba(56,189,248,.18), 0 10px 28px rgba(0,0,0,.45);
+    }
     #audiogramSvg { width: 100%; height: auto; display: block; }
 
-    @keyframes pulse-ring {
-      0% { transform: scale(0.95); opacity: 0.75; }
-      70% { transform: scale(1.22); opacity: 0; }
-      100% { transform: scale(0.95); opacity: 0; }
-    }
     .pulse-ring { animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite; }
-    @media (prefers-reduced-motion: reduce) { .pulse-ring { animation: none; } }
 
-    /* ===== Sexy UI layer ===== */
-    body { background: #05070f; }
-    body::before, body::after { content:""; position:fixed; inset:-20%; z-index:-1; pointer-events:none; }
-    body::before { background:
-      radial-gradient(42% 34% at 18% 8%, rgba(56,189,248,.34), transparent 70%),
-      radial-gradient(38% 32% at 88% 16%, rgba(217,70,239,.26), transparent 70%),
-      radial-gradient(46% 38% at 55% 96%, rgba(99,102,241,.30), transparent 72%),
-      radial-gradient(30% 26% at 8% 72%, rgba(45,212,191,.18), transparent 70%);
-      animation: auroraDrift 18s ease-in-out infinite alternate; }
-    body::after { background: radial-gradient(120% 90% at 50% 0%, transparent 55%, rgba(0,0,0,.55) 100%); }
-    @keyframes auroraDrift { from { transform: translate3d(-2%,-1%,0) scale(1); } to { transform: translate3d(2%,2%,0) scale(1.08); } }
-    @media (prefers-reduced-motion: reduce) { body::before { animation:none; } }
-    header.sticky { background: rgba(5,8,18,.62); border-bottom:1px solid rgba(255,255,255,.08); box-shadow:0 10px 40px rgba(0,0,0,.35); }
-    header h1 { font-size:21px !important; letter-spacing:-.03em; }
-    .bubble-card { background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.035) 42%, rgba(15,23,42,.55));
-      border:1px solid rgba(255,255,255,.14); border-top-color:rgba(255,255,255,.28); border-radius:32px;
-      box-shadow:0 24px 50px -18px rgba(0,0,0,.75), 0 0 0 1px rgba(56,189,248,.05), inset 0 1px 0 rgba(255,255,255,.14); }
-    .bubble-subcard { background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(2,6,23,.42));
-      border:1px solid rgba(255,255,255,.10); border-radius:24px; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
-    .pill-nav { background:rgba(2,6,23,.66); border-color:rgba(255,255,255,.12); box-shadow:0 14px 34px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.10); }
-    .tab-btn { font-size:14px; }
-    .tab-btn.tab-active { background:linear-gradient(120deg,#22d3ee,#38bdf8 38%,#818cf8 72%,#e879f9);
-      box-shadow:0 8px 24px rgba(56,189,248,.45), 0 4px 18px rgba(217,70,239,.30), inset 0 1px 0 rgba(255,255,255,.45); }
-    .pill-choice { background:linear-gradient(160deg, rgba(255,255,255,.09), rgba(15,23,42,.55)); border-color:rgba(255,255,255,.14); }
-    .pill-choice.active { background:linear-gradient(120deg, rgba(34,211,238,.30), rgba(129,140,248,.30), rgba(232,121,249,.24));
-      border-color:rgba(125,211,252,.85); box-shadow:0 8px 22px rgba(56,189,248,.28), inset 0 1px 0 rgba(255,255,255,.25); }
-    .orb-btn { width:148px; height:148px; border:2px solid rgba(255,255,255,.20);
-      background: radial-gradient(circle at 32% 26%, #475569 0%, #1e293b 55%, #020617 100%);
-      box-shadow:0 22px 44px rgba(0,0,0,.70), 0 0 42px rgba(56,189,248,.16), inset 0 4px 10px rgba(255,255,255,.18), inset 0 -14px 24px rgba(0,0,0,.55); }
-    .orb-btn.orb-active { background: radial-gradient(circle at 32% 24%, #a5f3fc 0%, #22d3ee 34%, #6366f1 72%, #c026d3 108%);
-      border-color:rgba(255,255,255,.75);
-      box-shadow:0 22px 50px rgba(56,189,248,.45), 0 0 64px rgba(99,102,241,.55), 0 0 110px rgba(217,70,239,.30), inset 0 4px 12px rgba(255,255,255,.55); }
-    input[type="range"] { height:14px; background:linear-gradient(90deg, rgba(34,211,238,.35), rgba(99,102,241,.35), rgba(232,121,249,.35)); border-color:rgba(255,255,255,.14); }
-    input[type="range"]::-webkit-slider-thumb { width:30px; height:30px; background:linear-gradient(135deg,#a5f3fc,#38bdf8 45%,#e879f9);
-      box-shadow:0 6px 18px rgba(56,189,248,.55), 0 0 18px rgba(217,70,239,.35); }
-    .switch-slider { background:rgba(2,6,23,.75); }
-    .switch-wrap input:checked + .switch-slider { background:linear-gradient(120deg,#22d3ee,#818cf8,#e879f9); border-color:rgba(255,255,255,.55);
-      box-shadow:0 0 18px rgba(99,102,241,.55); }
-    .bubble-select, .bubble-input { background:rgba(2,6,23,.66); border-color:rgba(255,255,255,.16); border-radius:20px; }
-    .bubble-select:focus, .bubble-input:focus { border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.25); }
-    #visualizerCanvas { border-radius:24px !important; box-shadow: inset 0 0 32px rgba(56,189,248,.18), 0 10px 28px rgba(0,0,0,.45); }
-    button { -webkit-tap-highlight-color:transparent; }
+    @media (prefers-reduced-motion: reduce) {
+      body::before, header h1, .orb-btn.orb-active, .pulse-ring { animation: none !important; }
+    }
 
-    /* ===== Jaw-dropping layer ===== */
-    @keyframes auroraDrift { 0%{transform:translate(-6%,-4%) rotate(0deg) scale(1)} 50%{transform:translate(5%,6%) rotate(8deg) scale(1.18)} 100%{transform:translate(-6%,-4%) rotate(0deg) scale(1)} }
-    @keyframes orbPulse { 0%,100%{box-shadow:0 0 55px rgba(34,211,238,.55),0 0 120px rgba(129,140,248,.35),inset 0 0 40px rgba(255,255,255,.22)} 50%{box-shadow:0 0 85px rgba(232,121,249,.6),0 0 160px rgba(34,211,238,.4),inset 0 0 55px rgba(255,255,255,.3)} }
-    @keyframes shimmerText { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
-    body::before{content:'';position:fixed;inset:-25%;z-index:0;pointer-events:none;
-      background:radial-gradient(42% 34% at 18% 12%,rgba(34,211,238,.34),transparent 70%),radial-gradient(40% 36% at 86% 18%,rgba(232,121,249,.28),transparent 70%),radial-gradient(46% 40% at 55% 92%,rgba(99,102,241,.32),transparent 70%),radial-gradient(30% 26% at 78% 68%,rgba(45,212,191,.22),transparent 70%);
-      filter:blur(14px);animation:auroraDrift 26s ease-in-out infinite;}
-    body>*{position:relative;z-index:1;}
-    h1{background:linear-gradient(90deg,#67e8f9,#a5b4fc,#f0abfc,#67e8f9);background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent !important;animation:shimmerText 7s linear infinite;letter-spacing:.02em;}
-    .bubble-card{backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border:1px solid rgba(165,180,252,.28) !important;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);}
-    .orb-btn.orb-active{animation:orbPulse 3.6s ease-in-out infinite;}
-    .tab-btn.tab-active{box-shadow:0 0 22px rgba(129,140,248,.75),inset 0 1px 0 rgba(255,255,255,.35);}
-    .pill-choice.active{box-shadow:0 0 18px rgba(34,211,238,.55);}
-    input[type=range]::-webkit-slider-thumb{box-shadow:0 0 16px rgba(129,140,248,.95),0 2px 8px rgba(0,0,0,.5);}
-
-    /* ===== Battery saver: engine running ===== */
-    body.battery-saver::before{animation:none !important;filter:none !important;}
-    body.battery-saver h1{animation:none !important;}
-    body.battery-saver .orb-btn.orb-active{animation:none !important;}
-    body.battery-saver .bubble-card{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}
-    body.battery-saver .pulse-ring{animation:none !important;}
+    /* ===== Maximum battery saver: ALWAYS on, every mode (James, Dec 27).
+       Audio path untouched — only visual/GPU work is sacrificed. ===== */
+    body.battery-saver::before { animation: none !important; filter: none !important; opacity: 0.55; inset: 0 !important; }
+    body.battery-saver::after { display: none !important; }
+    body.battery-saver header h1 { animation: none !important; }
+    body.battery-saver .orb-btn { animation: none !important; box-shadow: none !important; }
+    body.battery-saver .orb-btn.orb-active { animation: none !important; box-shadow: none !important; border: 2px solid rgba(34,211,238,.85) !important; }
+    body.battery-saver header { background: rgba(5,8,18,0.94) !important; }
+    body.battery-saver #visualizerCanvas { box-shadow: none !important; }
+    body.battery-saver .bubble-card, body.battery-saver .bubble-subcard, body.battery-saver header {
+      backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+      box-shadow: none !important;
+    }
+    body.battery-saver .pulse-ring { animation: none !important; display: none !important; }
+    body.battery-saver * { transition: none !important; }
   </style>
 </head>
-<body>
+<body class="battery-saver">
 
   <!-- Top App Bar -->
   <header class="sticky top-0 z-30" style="padding-left:16px;padding-right:16px;padding-bottom:12px;">
@@ -390,7 +417,7 @@
       <div class="bubble-card" style="padding:22px 18px;text-align:center;display:flex;flex-direction:column;gap:16px;position:relative;overflow:hidden;">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <span style="font-size:12px;color:#94a3b8;background:rgba(15,23,42,0.75);padding:5px 12px;border-radius:9999px;border:1px solid rgba(255,255,255,0.07);">
-            Profile: <strong id="activeProfileLabel" style="color:#38bdf8;">Dottie Clinical Audiogram</strong>
+            Profile: <strong id="activeProfileLabel" style="color:#38bdf8;">Mild High-Frequency</strong>
           </span>
           <span id="audioStatusText" class="badge-pill mono" style="background:rgba(30,41,59,0.8);color:#94a3b8;">STANDBY</span>
         </div>
@@ -445,7 +472,7 @@
             <span style="font-size:13px;font-weight:700;color:#f1f5f9;">1. Conversation Volume</span>
             <span id="masterGainVal" class="badge-pill mono" style="background:rgba(56,189,248,0.18);color:#7dd3fc;">+4 dB</span>
           </div>
-          <input type="range" id="masterGainSlider" min="-12" max="18" step="1" value="0" oninput="updateDSPParameters()" aria-label="Conversation Volume" />
+          <input type="range" id="masterGainSlider" min="-12" max="18" step="1" value="4" oninput="updateDSPParameters()" aria-label="Conversation Volume" />
           <p style="font-size:11.5px;color:#94a3b8;margin-top:8px;">People around you, through EarTune. Independent of media below — turn both up if you want.</p>
         </div>
 
@@ -530,7 +557,7 @@
           </div>
           <p style="font-size:11.5px;color:#94a3b8;margin-bottom:10px;">Fine-tune on top of the profile EQ. Center is flat, right boosts, left cuts.</p>
           <canvas id="eqCurveCanvas" width="640" height="180" style="width:100%;height:90px;border-radius:16px;background:rgba(2,6,23,0.55);border:1px solid rgba(148,163,184,0.18);"></canvas>
-          <div id="manualEqSliders" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div id="manualEqSliders" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div>
         </div>
       </div>
     </section>
@@ -637,9 +664,28 @@
         </div>
       </div>
 
+      <div class="bubble-card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h3 style="font-size:13px;font-weight:800;color:#ffffff;">Built-in Profiles</h3>
+          <button onclick="resetAudiogramProfiles()" class="pill-choice" style="min-height:32px;padding:4px 12px;font-size:11px;color:#fda4af;">Reset Built-ins</button>
+        </div>
+        <div id="builtinProfilesRow" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+        <p style="font-size:11px;color:#94a3b8;">Built-ins are locked — they can't be edited or removed. Reset restores them to their defaults and keeps your custom profiles.</p>
+      </div>
+
+      <div class="bubble-card" style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+        <h3 style="font-size:14px;font-weight:800;color:#ffffff;">Custom Audiogram</h3>
+        <p style="font-size:11.5px;color:#94a3b8;">Drag each slider to your hearing threshold (dB HL, or all the way right for NR). Higher = more boost at that pitch. Changes preview live on the chart.</p>
+        <div id="customAudiogramEditor" style="display:flex;flex-direction:column;gap:10px;"></div>
+        <div class="flex gap-2 flex-wrap">
+          <input type="text" id="customProfileName" placeholder="Custom profile name" class="bubble-input flex-1 min-w-[160px]" />
+          <button onclick="saveCustomAudiogram()" style="min-height:44px;padding:0 18px;border-radius:9999px;border:none;background:linear-gradient(135deg,#38bdf8,#6366f1);color:#ffffff;font-weight:800;font-size:13px;">Save Custom</button>
+        </div>
+      </div>
+
       <div class="bubble-card" style="padding:18px;display:flex;flex-direction:column;gap:12px;">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h3 style="font-size:14px;font-weight:800;color:#ffffff;">Saved Profiles</h3>
+          <h3 style="font-size:14px;font-weight:800;color:#ffffff;">My Custom Profiles</h3>
           <div class="flex items-center gap-2">
             <button onclick="exportProfilesJson()" class="pill-choice" style="min-height:34px;padding:4px 12px;font-size:11.5px;color:#7dd3fc;">Export</button>
             <button onclick="toggleImportBox()" class="pill-choice" style="min-height:34px;padding:4px 12px;font-size:11.5px;color:#6ee7b7;">Import</button>
@@ -685,13 +731,23 @@
   // generation it began in and aborts if a newer command superseded it, so a
   // slow start can never resurrect the engine after the user stopped it.
   var engineGeneration = 0;
-  var engineTransitionBusy = false;
 
-  var DEFAULT_PROFILES = [
-    { id: 'dottie_clinical', name: 'Dottie Clinical Audiogram', left: [75,65,80,80,90,105], right: [90,75,65,80,100,105] },
-    { id: 'default', name: 'Default Flat', left: [10,10,10,10,10,10], right: [10,10,10,10,10,10] },
-    { id: 'speech_boost', name: 'Crisp Speech (Mild High-Freq)', left: [10,10,15,25,40,45], right: [10,10,15,30,45,50] }
+  // Three built-in profiles for common hearing-loss patterns. Locked:
+  // they cannot be edited or deleted, and Reset restores them exactly.
+  var BUILTIN_PROFILES = [
+    { id: 'builtin_mild_high', name: 'Mild High-Frequency', builtin: true, left: [10,10,15,25,40,45], right: [10,10,15,30,45,50] },
+    { id: 'builtin_moderate_slope', name: 'Moderate Sloping', builtin: true, left: [20,25,35,50,65,70], right: [20,25,40,55,65,75] },
+    { id: 'dottie_clinical', name: 'Dottie Clinical Audiogram', builtin: true, left: [75,65,80,80,90,105], right: [90,75,65,80,100,105] }
   ];
+  var DEFAULT_PROFILES = BUILTIN_PROFILES;
+  function isBuiltinProfile(p) { return !!(p && (p.builtin || BUILTIN_PROFILES.some(function(b){ return b.id === p.id; }))); }
+  function builtinCopy(b) { return { id: b.id, name: b.name, builtin: true, left: b.left.slice(), right: b.right.slice() }; }
+
+  var ENV_PRESETS = {
+    quiet: { btn: 'envQuietBtn', master: 4, clarity: 2, filter: 40 },
+    tv:    { btn: 'envTvBtn',    master: 8, clarity: 5, filter: 60 },
+    noisy: { btn: 'envNoisyBtn', master: 6, clarity: 4, filter: 90 }
+  };
 
   function loadStoredProfiles() {
     try {
@@ -708,11 +764,10 @@
     try { localStorage.setItem('eartune_profiles', JSON.stringify(savedProfiles)); } catch (e) {}
   }
 
-  var savedProfiles = loadStoredProfiles() || DEFAULT_PROFILES.slice();
-  if (!savedProfiles.some(function(p) { return p.id === 'dottie_clinical'; })) {
-    savedProfiles.unshift(DEFAULT_PROFILES[0]);
-    persistProfiles();
-  }
+  var _storedProfiles = loadStoredProfiles() || [];
+  var _customProfiles = _storedProfiles.filter(function(p) { return !isBuiltinProfile(p) && p.id !== 'default' && p.id !== 'speech_boost'; });
+  var savedProfiles = BUILTIN_PROFILES.map(builtinCopy).concat(_customProfiles);
+  persistProfiles();
 
   var _savedActiveId = null;
   try { _savedActiveId = localStorage.getItem('eartune_active_profile'); } catch(e) {}
@@ -864,7 +919,8 @@
   var testResults = { left: [10,10,10,10,10,10], right: [10,10,10,10,10,10] };
 
   var _settingsRestored = false;
-  function persistSoundSettings() {
+  var _persistSettingsTimer = null;
+  function writeSoundSettingsNow() {
     if (!_settingsRestored) return;
     try {
       localStorage.setItem('eartune_sound_settings', JSON.stringify({
@@ -877,6 +933,14 @@
         hardwareMode: hardwareMode
       }));
     } catch(e) {}
+  }
+  function persistSoundSettings() {
+    if (!_settingsRestored) return;
+    if (_persistSettingsTimer) clearTimeout(_persistSettingsTimer);
+    _persistSettingsTimer = setTimeout(function() {
+      _persistSettingsTimer = null;
+      writeSoundSettingsNow();
+    }, 150);
   }
   function restoreSoundSettings() {
     try {
@@ -891,14 +955,53 @@
         if (st.filterStrength !== undefined) document.getElementById('filterStrengthSlider').value = st.filterStrength;
         if (st.hardwareMode === 'bluetooth' || st.hardwareMode === 'wired') {
           hardwareMode = st.hardwareMode;
-          var w=document.getElementById('modeWiredBtn'), b=document.getElementById('modeBtBtn');
-          if (w && b) { w.className = hardwareMode==='wired' ? 'pill-choice active' : 'pill-choice'; b.className = hardwareMode==='bluetooth' ? 'pill-choice active' : 'pill-choice'; }
+          applyHardwareModeUI(hardwareMode);
         }
       }
     } catch(e) {}
     _settingsRestored = true;
     var ar = document.getElementById('autoResumeCallChk');
     if (ar) ar.addEventListener('change', persistSoundSettings);
+  }
+
+  function applyHardwareModeUI(mode) {
+    var wiredBtn = document.getElementById('modeWiredBtn');
+    var btBtn = document.getElementById('modeBtBtn');
+    var badge = document.getElementById('latencyBadge');
+    var hint = document.getElementById('hardwareHint');
+    if (!wiredBtn || !btBtn) return;
+
+    if (mode === 'wired') {
+      wiredBtn.className = 'pill-choice active';
+      btBtn.className = 'pill-choice';
+      if (badge) {
+        badge.textContent = 'Wired • Zero Echo';
+        badge.style.background = 'rgba(16,185,129,0.18)';
+        badge.style.color = '#6ee7b7';
+        badge.style.border = '1px solid rgba(16,185,129,0.35)';
+      }
+      if (hint) hint.textContent = 'Wired earbuds give the fastest, clearest response for face-to-face talking.';
+    } else {
+      btBtn.className = 'pill-choice active';
+      wiredBtn.className = 'pill-choice';
+      if (badge) {
+        badge.textContent = 'BT HD Stereo • Phone Mic';
+        badge.style.background = 'rgba(56,189,248,0.18)';
+        badge.style.color = '#7dd3fc';
+        badge.style.border = '1px solid rgba(56,189,248,0.35)';
+      }
+      if (hint) hint.textContent = 'Locks onto the phone mic so Bluetooth earbuds stay in HD Stereo mode instead of fuzzy phone-call mode.';
+    }
+  }
+
+  function syncEnvironmentPresetHighlight(masterDb, clarityDb, filterPct) {
+    Object.keys(ENV_PRESETS).forEach(function(k) {
+      var pr = ENV_PRESETS[k];
+      var el = document.getElementById(pr.btn);
+      if (!el) return;
+      var matched = (masterDb === pr.master && clarityDb === pr.clarity && filterPct === pr.filter);
+      el.className = matched ? 'pill-choice active' : 'pill-choice';
+    });
   }
 
   // Report real engine state to native so the Quick Settings tile and
@@ -911,7 +1014,18 @@
     } catch (e) {}
   }
 
-  window.addEventListener('DOMContentLoaded', function() { restoreSoundSettings(); initMediaVolume();
+  window.addEventListener('pagehide', function() {
+    if (_persistSettingsTimer) {
+      clearTimeout(_persistSettingsTimer);
+      _persistSettingsTimer = null;
+      writeSoundSettingsNow();
+    }
+    if (_preTestMediaVol !== null) restorePreTestVolume();
+  });
+
+  window.addEventListener('DOMContentLoaded', function() {
+    restoreSoundSettings();
+    initMediaVolume();
     reportEngineState();
     try {
       if (window.EarTuneNative && EarTuneNative.pageReady) EarTuneNative.pageReady();
@@ -920,6 +1034,7 @@
     populateMicList();
     renderAudiogram();
     renderSavedProfiles();
+    renderCustomEditor();
     renderManualEqSliders();
     renderEqPresets();
     renderEqCustomSlots();
@@ -947,7 +1062,7 @@
     isInterruptedByCall = true;
     isEngineRunning = false;
     reportEngineState();
-    if (animFrameId) cancelAnimationFrame(animFrameId);
+    if (animFrameId) cancelAnimationFrame(animFrameId); if (typeof stopVisualizerTimer === 'function') stopVisualizerTimer();
     if (micStream) {
       micStream.getTracks().forEach(function(t) { try { t.stop(); } catch (e) {} });
       micStream = null;
@@ -1002,10 +1117,13 @@
   function initInterruptionWatchdog() {
     document.addEventListener('visibilitychange', function() {
       if (document.hidden) {
-        // Background (e.g. playing a game): visualizer/analyser do no work.
+        // Background (e.g. playing a game): visualizer/analyser do no work,
+        // and the 5fps timer stops entirely — zero wakeups while locked.
         try { if (outputTrimNode && analyserNode) outputTrimNode.disconnect(analyserNode); } catch(e) {}
+        if (typeof stopVisualizerTimer === 'function') stopVisualizerTimer();
       } else {
         try { if (outputTrimNode && analyserNode && isEngineRunning) outputTrimNode.connect(analyserNode); } catch(e) {}
+        if (isEngineRunning) drawVisualizer();
       }
       if (document.visibilityState === 'visible' && userWantsEngineActive && isInterruptedByCall) {
         attemptResumeAfterCall();
@@ -1138,7 +1256,7 @@
       var btn = document.getElementById('tab-' + t);
       btn.classList.toggle('tab-active', t === tab);
     });
-    if (tab === 'profiles') { renderAudiogram(); renderSavedProfiles(); }
+    if (tab === 'profiles') { renderAudiogram(); renderSavedProfiles(); renderCustomEditor(); }
   }
 
   function showMicError(msg) {
@@ -1227,61 +1345,24 @@
 
   async function setHardwareMode(mode) {
     hardwareMode = mode;
-    var wiredBtn = document.getElementById('modeWiredBtn');
-    var btBtn = document.getElementById('modeBtBtn');
-    var badge = document.getElementById('latencyBadge');
-    var hint = document.getElementById('hardwareHint');
-
-    if (mode === 'wired') {
-      wiredBtn.className = 'pill-choice active';
-      btBtn.className = 'pill-choice';
-      badge.textContent = 'Wired • Zero Echo';
-      badge.style.background = 'rgba(16,185,129,0.18)';
-      badge.style.color = '#6ee7b7';
-      badge.style.border = '1px solid rgba(16,185,129,0.35)';
-      hint.textContent = 'Wired earbuds give the fastest, clearest response for face-to-face talking.';
-    } else {
-      btBtn.className = 'pill-choice active';
-      wiredBtn.className = 'pill-choice';
-      badge.textContent = 'BT HD Stereo • Phone Mic';
-      badge.style.background = 'rgba(56,189,248,0.18)';
-      badge.style.color = '#7dd3fc';
-      badge.style.border = '1px solid rgba(56,189,248,0.35)';
-      hint.textContent = 'Locks onto the phone mic so Bluetooth earbuds stay in HD Stereo mode instead of fuzzy phone-call mode.';
-      await populateMicList();
-    }
+    applyHardwareModeUI(mode);
+    if (mode === 'bluetooth') await populateMicList();
     updateDSPParameters();
     if (isEngineRunning) await restartIfRunning();
   }
 
   function applyEnvironmentPreset(preset) {
-    var btns = { quiet: 'envQuietBtn', tv: 'envTvBtn', noisy: 'envNoisyBtn' };
-    Object.keys(btns).forEach(function(k) {
-      var el = document.getElementById(btns[k]);
-      el.className = (k === preset) ? 'pill-choice active' : 'pill-choice';
-    });
-
-    if (preset === 'quiet') {
-      document.getElementById('masterGainSlider').value = 4;
-      document.getElementById('claritySlider').value = 2;
-      document.getElementById('filterStrengthSlider').value = 40;
-    } else if (preset === 'tv') {
-      document.getElementById('masterGainSlider').value = 8;
-      document.getElementById('claritySlider').value = 5;
-      document.getElementById('filterStrengthSlider').value = 60;
-    } else if (preset === 'noisy') {
-      document.getElementById('masterGainSlider').value = 6;
-      document.getElementById('claritySlider').value = 4;
-      document.getElementById('filterStrengthSlider').value = 90;
-    }
+    var pr = ENV_PRESETS[preset];
+    if (!pr) return;
+    document.getElementById('masterGainSlider').value = pr.master;
+    document.getElementById('claritySlider').value = pr.clarity;
+    document.getElementById('filterStrengthSlider').value = pr.filter;
     updateDSPParameters();
   }
 
   function computeCompensationGain(thresholdDb, freqIdx) {
     // Gentle prescription: profile shapes the sound, Conversation Volume
-    // sets loudness. Old formula (0.52x, cap 44dB) gave Dottie +26..39dB
-    // per band -- several times too much, and turning master down buried
-    // speech under the peaks. Now ~0.30x above 20dB, capped 20dB (15 at 8k).
+    // sets loudness. ~0.30x above 20dB, capped 20dB (15 at 8k).
     var effectiveDb = thresholdDb >= NR_THRESHOLD ? MAX_DB_HL : thresholdDb;
     var excessLoss = Math.max(0, effectiveDb - 20);
     var gain = Math.round(excessLoss * 0.30 * 10) / 10;
@@ -1324,6 +1405,9 @@
     userWantsEngineActive = true;
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        userWantsEngineActive = false;
+        isEngineRunning = false;
+        reportEngineState();
         if (!isSilentRecovery) showMicError('Microphone access is not available in this browser or view.');
         return;
       }
@@ -1457,7 +1541,7 @@
       outputTrimNode.gain.value = 0; // soft-start, ramped up below so it never blasts
 
       analyserNode = audioCtx.createAnalyser();
-      analyserNode.fftSize = 128;
+      analyserNode.fftSize = 64;
 
       sourceNode.connect(highPassNode);
       highPassNode.connect(lowPassNode);
@@ -1509,13 +1593,13 @@
       clearInterval(callRecoveryTimer);
       callRecoveryTimer = null;
     }
-    if (animFrameId) cancelAnimationFrame(animFrameId);
+    if (animFrameId) cancelAnimationFrame(animFrameId); if (typeof stopVisualizerTimer === 'function') stopVisualizerTimer();
     if (micStream) micStream.getTracks().forEach(function(t){ t.stop(); });
     micStream = null;
     disconnectAudioNodes();
     isEngineRunning = false;
     reportEngineState();
-    document.body.classList.remove('battery-saver');
+    /* battery-saver is permanent: maximum saving in every mode */
     setMediaSessionState('none');
     await stopForegroundServiceSafe();
     if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
@@ -1538,6 +1622,7 @@
     var filterPct = parseFloat(document.getElementById('filterStrengthSlider').value);
     var applyProfile = document.getElementById('applyAudiogramChk').checked;
     var useNotch = document.getElementById('notchChk').checked;
+    syncEnvironmentPresetHighlight(masterDb, clarityDb, filterPct);
     persistSoundSettings();
 
     var rumbleHz = Math.round(90 + (filterPct / 100) * 210);
@@ -1553,7 +1638,8 @@
     highPassNode.frequency.setTargetAtTime(rumbleHz, audioCtx.currentTime, 0.03);
     lowPassNode.frequency.setTargetAtTime(hissHz, audioCtx.currentTime, 0.03);
     clarityFilter.gain.setTargetAtTime(clarityDb, audioCtx.currentTime, 0.03);
-    notchNode.type = useNotch ? 'notch' : 'allpass';
+    var targetNotchType = useNotch ? 'notch' : 'allpass';
+    if (notchNode.type !== targetNotchType) notchNode.type = targetNotchType;
     notchNode.Q.setTargetAtTime(useNotch ? 12.0 : 0.7, audioCtx.currentTime, 0.03);
 
     var _lGains = smoothedProfileGains(currentProfile.left);
@@ -1620,16 +1706,14 @@
     var bufferLength = analyserNode.frequencyBinCount;
     var dataArray = new Uint8Array(bufferLength);
 
-    var lastDraw = 0;
-    function render(ts) {
-      if (!isEngineRunning) return;
-      animFrameId = requestAnimationFrame(render);
+    function render() {
+      if (!isEngineRunning) { stopVisualizerTimer(); return; }
       if (document.hidden) return;
-      if (ts && ts - lastDraw < 66) return;
-      lastDraw = ts || 0;
+      var assistView = document.getElementById('view-assist');
+      if (assistView && assistView.style.display === 'none') return;
       analyserNode.getByteFrequencyData(dataArray);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      var barWidth = (canvas.width / bufferLength) * 1.45;
+      var barWidth = (canvas.width - 16) / bufferLength;
       var x = 8;
       for (var i = 0; i < bufferLength; i++) {
         var barHeight = Math.max(6, (dataArray[i] / 255) * (canvas.height - 14));
@@ -1642,7 +1726,13 @@
         x += barWidth;
       }
     }
+    stopVisualizerTimer();
     render();
+    visualizerTimer = setInterval(render, 200);
+  }
+  var visualizerTimer = null;
+  function stopVisualizerTimer() {
+    if (visualizerTimer) { clearInterval(visualizerTimer); visualizerTimer = null; }
   }
 
   function ensureAudioCtx() {
@@ -1680,18 +1770,26 @@
   function dbHlToLinearGain(dbHl) {
     // Calibrated so test numbers land near Amihear/clinical range on earbuds:
     // 40 dB HL is a clearly audible tone, each +30 dB HL is 10x amplitude.
-    // Old mapping was ~4x too quiet (40 dB HL = 0.0056 gain), so Dottie
-    // only heard tones at 60-90 dB HL and the profile over-boosted.
     var clamped = Math.max(0, Math.min(MAX_DB_HL, dbHl));
     return Math.min(0.8, 0.02 * Math.pow(10, (clamped - 40) / 30));
+  }
+
+  function updateMediaVolumeUI(v) {
+    var slider = document.getElementById('mediaVolSlider');
+    var label = document.getElementById('mediaVolVal');
+    if (slider) slider.value = v;
+    if (label) label.textContent = v + '%';
   }
 
   var _preTestMediaVol = null;
   function startAudiometryTest() {
     try {
       if (window.EarTuneNative && EarTuneNative.getMediaVolumePercent) {
-        _preTestMediaVol = EarTuneNative.getMediaVolumePercent();
+        if (_preTestMediaVol === null) {
+          _preTestMediaVol = EarTuneNative.getMediaVolumePercent();
+        }
         EarTuneNative.setMediaVolumePercent(100);
+        updateMediaVolumeUI(100);
       }
     } catch(e) {}
     if (isEngineRunning || isInterruptedByCall) stopAudioEngine();
@@ -1806,8 +1904,11 @@
 
   function restorePreTestVolume() {
     try {
-      if (_preTestMediaVol !== null && _preTestMediaVol >= 0 && window.EarTuneNative && EarTuneNative.setMediaVolumePercent) {
-        EarTuneNative.setMediaVolumePercent(_preTestMediaVol);
+      if (_preTestMediaVol !== null && _preTestMediaVol >= 0) {
+        if (window.EarTuneNative && EarTuneNative.setMediaVolumePercent) {
+          EarTuneNative.setMediaVolumePercent(_preTestMediaVol);
+        }
+        updateMediaVolumeUI(_preTestMediaVol);
       }
     } catch(e) {}
     _preTestMediaVol = null;
@@ -1834,21 +1935,25 @@
       left: testResults.left.slice(),
       right: testResults.right.slice()
     };
+    customDraft = null;
     document.getElementById('newProfileName').value = currentProfile.name;
     document.getElementById('activeProfileLabel').textContent = currentProfile.name;
     renderAudiogram();
+    renderCustomEditor();
   }
 
   function saveCurrentTestProfile() {
     var nameInput = document.getElementById('newProfileName').value.trim();
     if (nameInput) currentProfile.name = nameInput;
-    savedProfiles = savedProfiles.filter(function(p){ return p.id !== currentProfile.id; });
-    savedProfiles.unshift({ id: currentProfile.id, name: currentProfile.name, left: currentProfile.left.slice(), right: currentProfile.right.slice() });
+    savedProfiles = savedProfiles.filter(function(p){ return isBuiltinProfile(p) || p.id !== currentProfile.id; });
+    savedProfiles.push({ id: currentProfile.id, name: currentProfile.name, left: currentProfile.left.slice(), right: currentProfile.right.slice() });
     persistProfiles();
     persistActiveProfile();
+    customDraft = null;
     document.getElementById('activeProfileLabel').textContent = currentProfile.name;
     updateMediaSessionMetadata();
     renderSavedProfiles();
+    renderCustomEditor();
     document.getElementById('testCompleteCard').classList.add('hidden');
     document.getElementById('testSetupCard').classList.remove('hidden');
     switchTab('assist');
@@ -1860,6 +1965,10 @@
 
   function formatThresholdLabel(db) {
     return db >= NR_THRESHOLD ? 'NR (>110)' : (db + ' dB');
+  }
+
+  function formatCustomDb(v) {
+    return Number(v) >= NR_THRESHOLD ? 'NR' : (v + 'dB');
   }
 
   function renderAudiogram() {
@@ -1922,9 +2031,26 @@
   }
 
   function renderSavedProfiles() {
+    var row = document.getElementById('builtinProfilesRow');
+    if (row) {
+      row.innerHTML = savedProfiles.filter(isBuiltinProfile).map(function(p) {
+        var idx = savedProfiles.indexOf(p);
+        var isSelected = p.id === currentProfile.id;
+        var style = isSelected
+          ? 'padding:7px 12px;border-radius:9999px;border:1.5px solid rgba(56,189,248,0.8);background:linear-gradient(135deg,rgba(56,189,248,0.25),rgba(99,102,241,0.2));color:#ffffff;font-size:11.5px;font-weight:800;'
+          : 'padding:7px 12px;border-radius:9999px;border:1px solid rgba(148,163,184,0.25);background:rgba(30,41,59,0.7);color:#cbd5e1;font-size:11.5px;font-weight:700;';
+        return '<button onclick="selectProfile(' + idx + ')" style="' + style + '">🔒 ' + escapeHtml(p.name) + '</button>';
+      }).join('');
+    }
     var list = document.getElementById('savedProfilesList');
     if (!list) return;
-    list.innerHTML = savedProfiles.map(function(p, idx) {
+    var customs = savedProfiles.filter(function(p){ return !isBuiltinProfile(p); });
+    if (!customs.length) {
+      list.innerHTML = '<p style="font-size:12px;color:#94a3b8;">No custom profiles yet. Build one above or run the hearing test.</p>';
+      return;
+    }
+    list.innerHTML = customs.map(function(p) {
+      var idx = savedProfiles.indexOf(p);
       var isSelected = p.id === currentProfile.id;
       var lDisp = p.left.map(function(v) { return v >= NR_THRESHOLD ? 'NR' : v; }).join(',');
       var rDisp = p.right.map(function(v) { return v >= NR_THRESHOLD ? 'NR' : v; }).join(',');
@@ -1941,30 +2067,99 @@
         '</div>' +
         '<div class="flex items-center gap-2 shrink-0">' +
           '<button onclick="selectProfile(' + idx + ')" style="' + btnStyle + '">' + (isSelected ? 'Active' : 'Use') + '</button>' +
-          (p.id !== 'default' ? '<button onclick="deleteProfile(' + idx + ')" aria-label="Delete profile" style="background:none;border:none;color:#64748b;font-size:15px;padding:4px 6px;">✕</button>' : '') +
+          '<button onclick="deleteProfile(' + idx + ')" aria-label="Delete profile" style="background:none;border:none;color:#64748b;font-size:15px;padding:4px 6px;">✕</button>' +
         '</div>' +
       '</div>';
     }).join('');
+  }
+
+  // ---- Custom audiogram editor (stacked L/R rows for comfortable touch travel) ----
+  var customDraft = null;
+  function ensureCustomDraft() {
+    if (!customDraft) customDraft = { left: currentProfile.left.slice(), right: currentProfile.right.slice() };
+    return customDraft;
+  }
+  function renderCustomEditor() {
+    var host = document.getElementById('customAudiogramEditor');
+    if (!host) return;
+    var d = ensureCustomDraft();
+    host.innerHTML = FREQUENCIES.map(function(freq, i) {
+      function sliderRow(earKey, shortLabel, earName, color, rangeClass) {
+        var val = d[earKey][i];
+        return '<div style="display:flex;align-items:center;gap:10px;width:100%;">' +
+          '<span style="font-size:11.5px;font-weight:800;color:' + color + ';width:16px;flex-shrink:0;">' + shortLabel + '</span>' +
+          '<input type="range" class="' + rangeClass + '" min="0" max="' + NR_THRESHOLD + '" step="5" value="' + val + '" ' +
+          'aria-label="' + earName + ' ear ' + FREQ_LABELS[i] + ' threshold" ' +
+          'oninput="adjustCustomFrequency(\'' + earKey + '\',' + i + ',this.value)" style="flex:1;min-width:0;" />' +
+          '<span id="customVal_' + shortLabel + i + '" class="mono" style="font-size:11.5px;color:#e2e8f0;width:48px;flex-shrink:0;text-align:right;">' + formatCustomDb(val) + '</span>' +
+          '</div>';
+      }
+      return '<div class="bubble-subcard" style="padding:10px 12px;display:flex;flex-direction:column;gap:8px;">' +
+        '<span class="mono" style="font-size:12px;font-weight:800;color:#cbd5e1;">' + FREQ_LABELS[i] + '</span>' +
+        sliderRow('left', 'L', 'Left', '#38bdf8', 'range-left') +
+        sliderRow('right', 'R', 'Right', '#fb7185', 'range-right') +
+        '</div>';
+    }).join('');
+  }
+  function adjustCustomFrequency(ear, idx, value) {
+    var d = ensureCustomDraft();
+    var num = parseInt(value, 10);
+    d[ear][idx] = num;
+    var label = document.getElementById('customVal_' + (ear === 'left' ? 'L' : 'R') + idx);
+    if (label) label.textContent = formatCustomDb(num);
+    // Live preview on chart/EQ without touching locked built-ins.
+    currentProfile = { id: 'custom_draft', name: 'Custom (unsaved)', left: d.left.slice(), right: d.right.slice() };
+    document.getElementById('activeProfileLabel').textContent = currentProfile.name;
+    renderAudiogram();
+    updateDSPParameters();
+  }
+  function saveCustomAudiogram() {
+    var d = ensureCustomDraft();
+    var nameInput = document.getElementById('customProfileName');
+    var name = (nameInput && nameInput.value.trim()) || 'My Custom Audiogram';
+    var profile = { id: 'custom_' + Date.now(), name: name, left: d.left.slice(), right: d.right.slice() };
+    savedProfiles.push(profile);
+    persistProfiles();
+    if (nameInput) nameInput.value = '';
+    selectProfile(savedProfiles.length - 1);
+  }
+  function resetAudiogramProfiles() {
+    if (currentProfile.id === 'custom_draft' && !confirm('Discard your unsaved custom audiogram tweaks and reset built-in profiles?')) {
+      return;
+    }
+    var customs = savedProfiles.filter(function(p){ return !isBuiltinProfile(p); });
+    savedProfiles = BUILTIN_PROFILES.map(builtinCopy).concat(customs);
+    persistProfiles();
+    customDraft = null;
+    var activeIdx = savedProfiles.findIndex(function(p){ return p.id === currentProfile.id; });
+    selectProfile(activeIdx >= 0 ? activeIdx : 0);
   }
 
   function selectProfile(idx) {
     if (!savedProfiles[idx]) return;
     var p = savedProfiles[idx];
     currentProfile = { id: p.id, name: p.name, left: p.left.slice(), right: p.right.slice() };
+    customDraft = null;
     document.getElementById('activeProfileLabel').textContent = currentProfile.name;
     persistActiveProfile();
     updateMediaSessionMetadata();
     if (isEngineRunning || isInterruptedByCall) startForegroundServiceSafe();
     renderAudiogram();
     renderSavedProfiles();
+    renderCustomEditor();
     updateDSPParameters();
   }
 
   function deleteProfile(idx) {
+    var target = savedProfiles[idx];
+    if (!target || isBuiltinProfile(target)) return;
     savedProfiles.splice(idx, 1);
     persistProfiles();
-    if (savedProfiles.length > 0) selectProfile(0);
-    renderSavedProfiles();
+    if (target.id === currentProfile.id && savedProfiles.length > 0) {
+      selectProfile(0);
+    } else {
+      renderSavedProfiles();
+    }
   }
 
   function exportProfilesJson() {
@@ -2016,31 +2211,45 @@
 
   function importProfilesFromText() {
     var raw = document.getElementById('jsonTransferText').value.trim();
+    var hint = document.getElementById('jsonTransferHint');
     if (!raw) return;
     try {
       var parsed = JSON.parse(raw);
       var list = Array.isArray(parsed) ? parsed : [parsed];
       var added = 0;
+      var lastAddedId = null;
       list.forEach(function(item) {
-        if (item && Array.isArray(item.left) && item.left.length === 6 && Array.isArray(item.right) && item.right.length === 6) {
-          var clean = {
-            id: item.id || ('imp_' + Date.now() + '_' + added),
-            name: String(item.name || 'Imported Profile'),
-            left: item.left.map(function(v) { return Math.max(0, Math.min(NR_THRESHOLD, Number(v) || 10)); }),
-            right: item.right.map(function(v) { return Math.max(0, Math.min(NR_THRESHOLD, Number(v) || 10)); })
-          };
-          savedProfiles = savedProfiles.filter(function(p) { return p.id !== clean.id; });
-          savedProfiles.unshift(clean);
-          added++;
+        if (!item || !Array.isArray(item.left) || item.left.length !== 6 || !Array.isArray(item.right) || item.right.length !== 6) return;
+        var leftClean = item.left.map(function(v) { return Math.max(0, Math.min(NR_THRESHOLD, Number(v) || 10)); });
+        var rightClean = item.right.map(function(v) { return Math.max(0, Math.min(NR_THRESHOLD, Number(v) || 10)); });
+        var matchedBuiltin = item.id ? BUILTIN_PROFILES.filter(function(b){ return b.id === item.id; })[0] : null;
+        if (matchedBuiltin) {
+          var sameLeft = matchedBuiltin.left.every(function(v, i){ return v === leftClean[i]; });
+          var sameRight = matchedBuiltin.right.every(function(v, i){ return v === rightClean[i]; });
+          if (sameLeft && sameRight) return; // unchanged built-in, skip duplicate
         }
+        // Assign a fresh ID if colliding with a locked built-in so edits persist across reloads
+        var newId = (item.id && !matchedBuiltin) ? String(item.id) : ('imp_' + Date.now() + '_' + added);
+        var newName = String(item.name || 'Imported Profile');
+        if (matchedBuiltin && newName.indexOf('(Imported)') === -1) newName += ' (Imported)';
+        var clean = { id: newId, name: newName, left: leftClean, right: rightClean };
+        savedProfiles = savedProfiles.filter(function(p) { return isBuiltinProfile(p) || p.id !== clean.id; });
+        savedProfiles.push(clean);
+        lastAddedId = clean.id;
+        added++;
       });
+      var fileInput = document.getElementById('jsonFileInput');
+      if (fileInput) fileInput.value = '';
       if (added > 0) {
         persistProfiles();
-        selectProfile(0);
+        var targetIdx = savedProfiles.findIndex(function(p){ return p.id === lastAddedId; });
+        selectProfile(targetIdx >= 0 ? targetIdx : 0);
         document.getElementById('jsonTransferBox').classList.add('hidden');
+      } else {
+        hint.textContent = 'No new custom profiles found (unchanged built-ins were skipped).';
       }
     } catch (e) {
-      document.getElementById('jsonTransferHint').textContent = 'Invalid JSON format — check brackets and numbers.';
+      hint.textContent = 'Invalid JSON format — check brackets and numbers.';
     }
   }
 
@@ -2060,10 +2269,7 @@
       v = EarTuneNative.getMediaVolumePercent();
     }
     if (v === null || v === undefined || v < 0) v = 50;
-    var slider = document.getElementById('mediaVolSlider');
-    if (slider) slider.value = v;
-    var label = document.getElementById('mediaVolVal');
-    if (label) label.textContent = v + '%';
+    updateMediaVolumeUI(v);
   }
 </script>
 </body>
