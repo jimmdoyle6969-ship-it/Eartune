@@ -509,6 +509,16 @@ UNTESTED on real phones. Next if this works: own signaling
           </label>
         </div>
 
+        <!-- Media Volume (phone-level, independent of EarTune sliders 1-3) -->
+        <div class="bubble-subcard" style="padding:14px;border:1.5px solid rgba(232,121,249,0.45);background:rgba(232,121,249,0.07);">
+          <div class="flex justify-between items-center" style="margin-bottom:10px;">
+            <span style="font-size:13px;font-weight:800;color:#f5d0fe;">Phone Media Volume</span>
+            <span id="mediaVolVal" class="badge-pill mono" style="background:rgba(232,121,249,0.18);color:#f0abfc;">--%</span>
+          </div>
+          <input type="range" id="mediaVolSlider" min="0" max="100" step="1" value="50" oninput="onMediaVolumeChange(this.value)" aria-label="Phone Media Volume" />
+          <p style="font-size:11.5px;color:#cbd5e1;margin-top:8px;">Music, video &amp; other apps. This is your phone's media volume — separate from EarTune conversation sliders 1–3 below.</p>
+        </div>
+
         <!-- Quick Room Bubbles -->
         <div class="grid grid-cols-3 gap-2">
           <button id="envQuietBtn" onclick="applyEnvironmentPreset('quiet')" class="pill-choice active" style="min-height:42px;font-size:12px;padding:6px 8px;">Quiet Room</button>
@@ -523,18 +533,9 @@ UNTESTED on real phones. Next if this works: own signaling
             <span id="masterGainVal" class="badge-pill mono" style="background:rgba(56,189,248,0.18);color:#7dd3fc;">+4 dB</span>
           </div>
           <input type="range" id="masterGainSlider" min="-12" max="18" step="1" value="4" oninput="updateDSPParameters()" aria-label="Conversation Volume" />
-          <p style="font-size:11.5px;color:#94a3b8;margin-top:8px;">People around you, through EarTune. Independent of media below — turn both up if you want.</p>
+          <p style="font-size:11.5px;color:#94a3b8;margin-top:8px;">People around you, through EarTune. Independent of phone media volume above — turn both up if you want.</p>
         </div>
 
-        <!-- Media Volume -->
-        <div class="bubble-subcard" style="padding:14px;">
-          <div class="flex justify-between items-center" style="margin-bottom:10px;">
-            <span style="font-size:13px;font-weight:700;color:#f1f5f9;">Media Volume</span>
-            <span id="mediaVolVal" class="badge-pill mono" style="background:rgba(232,121,249,0.18);color:#f0abfc;">--%</span>
-          </div>
-          <input type="range" id="mediaVolSlider" min="0" max="100" step="1" value="50" oninput="onMediaVolumeChange(this.value)" aria-label="Media Volume" />
-          <p style="font-size:11.5px;color:#94a3b8;margin-top:8px;">Music, video &amp; other apps on your headphones. Sets your phone's media volume — EarTune doesn't touch it unless you move this.</p>
-        </div>
 
         <!-- Slider 2 -->
         <div class="bubble-subcard" style="padding:14px;">
@@ -651,7 +652,6 @@ UNTESTED on real phones. Next if this works: own signaling
         <div class="bubble-subcard" style="padding:14px;">
           <div class="flex justify-between items-center" style="margin-bottom:4px;">
             <span style="font-size:13px;font-weight:700;color:#f1f5f9;">Manual 10-Band EQ</span>
-            <button onclick="resetManualEq()" class="pill-choice" style="min-height:32px;padding:4px 12px;font-size:11.5px;">Reset Flat</button>
           </div>
           <p style="font-size:11.5px;color:#94a3b8;margin-bottom:10px;">Fine-tune on top of the profile EQ. Center is flat, right boosts, left cuts.</p>
           <canvas id="eqCurveCanvas" width="640" height="180" style="width:100%;height:90px;border-radius:16px;background:rgba(2,6,23,0.55);border:1px solid rgba(148,163,184,0.18);"></canvas>
@@ -717,9 +717,10 @@ UNTESTED on real phones. Next if this works: own signaling
       <div id="testCompleteCard" class="hidden bubble-card" style="padding:22px 18px;display:flex;flex-direction:column;gap:14px;">
         <div class="flex items-center gap-2.5" style="color:#34d399;">
           <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-          <h3 style="font-size:17px;font-weight:800;color:#ffffff;">Custom Profile Ready!</h3>
+          <h3 style="font-size:17px;font-weight:800;color:#ffffff;">Test Result Ready</h3>
         </div>
-        <p style="font-size:13px;color:#cbd5e1;line-height:1.5;">Your Left and Right ear thresholds have been mapped into a personalized EQ curve. Name and save it below.</p>
+        <p style="font-size:13px;color:#cbd5e1;line-height:1.5;">This result is <strong>not active yet</strong> — your current profile is still in use. Tap Save &amp; Use to make this test your active profile, or just leave it and nothing changes.</p>
+        <p id="testResultSummary" class="mono" style="font-size:12px;color:#94a3b8;line-height:1.6;"></p>
         <div class="flex gap-2 flex-wrap">
           <input type="text" id="newProfileName" placeholder="Profile name (e.g. My Earbuds)" class="bubble-input flex-1 min-w-[180px]" />
           <button onclick="saveCurrentTestProfile()" style="min-height:44px;padding:0 20px;border-radius:9999px;border:none;background:linear-gradient(135deg,#38bdf8,#6366f1);color:#ffffff;font-weight:800;font-size:13px;">Save &amp; Use</button>
@@ -830,11 +831,12 @@ UNTESTED on real phones. Next if this works: own signaling
   // slow start can never resurrect the engine after the user stopped it.
   var engineGeneration = 0;
 
-  // Three built-in profiles for common hearing-loss patterns. Locked:
-  // they cannot be edited or deleted, and Reset restores them exactly.
+  // Three built-in profiles. General presets are symmetric (same both ears);
+  // Dottie Clinical is her real asymmetric audiogram. Locked: built-ins always
+  // load from these definitions, overriding any stored copy, and Reset restores them.
   var BUILTIN_PROFILES = [
-    { id: 'builtin_mild_high', name: 'Mild High-Frequency', builtin: true, left: [10,10,15,25,40,45], right: [10,10,15,30,45,50] },
-    { id: 'builtin_moderate_slope', name: 'Moderate Sloping', builtin: true, left: [20,25,35,50,65,70], right: [20,25,40,55,65,75] },
+    { id: 'builtin_mild_high', name: 'Mild High-Frequency', builtin: true, left: [10,10,15,25,40,45], right: [10,10,15,25,40,45] },
+    { id: 'builtin_moderate_slope', name: 'Moderate Sloping', builtin: true, left: [20,25,35,50,65,70], right: [20,25,35,50,65,70] },
     { id: 'dottie_clinical', name: 'Dottie Clinical Audiogram', builtin: true, left: [75,65,80,80,90,105], right: [90,75,65,80,100,105] }
   ];
   var DEFAULT_PROFILES = BUILTIN_PROFILES;
@@ -998,13 +1000,6 @@ UNTESTED on real phones. Next if this works: own signaling
         '<button onclick="saveEqSlot(' + idx + ')" class="pill-choice" style="min-height:38px;padding:6px 16px;font-size:12px;">Save</button></div>';
     }).join('');
   }
-  function resetManualEq() {
-    manualEqGains = [0,0,0,0,0,0,0,0,0,0];
-    persistManualEq();
-    renderManualEqSliders();
-    drawEqCurve();
-    updateDSPParameters();
-  }
   var preAmpGainNode = null, wdrcCompressor = null, brickwallLimiter = null;
   var outputTrimNode = null, analyserNode = null, animFrameId = null;
 
@@ -1013,6 +1008,7 @@ UNTESTED on real phones. Next if this works: own signaling
   var FG_BTN_STOP = 2;
 
   var calOsc = null, calGain = null, testActive = false;
+  var pendingTestProfile = null; // finished test result, not active until Save & Use
   var testSequence = [], testStepIndex = 0, currentTestDb = 5, testInterval = null;
   var testResults = { left: [10,10,10,10,10,10], right: [10,10,10,10,10,10] };
 
@@ -1928,6 +1924,7 @@ UNTESTED on real phones. Next if this works: own signaling
     testResults = { left: [10,10,10,10,10,10], right: [10,10,10,10,10,10] };
     testStepIndex = 0;
     testActive = true;
+    pendingTestProfile = null;
 
     document.getElementById('testSetupCard').classList.add('hidden');
     document.getElementById('testCompleteCard').classList.add('hidden');
@@ -2039,6 +2036,7 @@ UNTESTED on real phones. Next if this works: own signaling
     _preTestMediaVol = null;
   }
   function abortTest() {
+    pendingTestProfile = null;
     restorePreTestVolume();
     testActive = false;
     if (testInterval) clearInterval(testInterval);
@@ -2054,22 +2052,34 @@ UNTESTED on real phones. Next if this works: own signaling
     document.getElementById('testSetupCard').classList.remove('hidden');
     document.getElementById('testCompleteCard').classList.remove('hidden');
 
-    currentProfile = {
+    // Run 41: a finished test is only a pending result. It does NOT become
+    // the active profile until the user taps Save & Use.
+    pendingTestProfile = {
       id: 'custom_' + Date.now(),
       name: 'Custom Test ' + new Date().toLocaleDateString(),
       left: testResults.left.slice(),
       right: testResults.right.slice()
     };
-    customDraft = null;
-    document.getElementById('newProfileName').value = currentProfile.name;
-    document.getElementById('activeProfileLabel').textContent = currentProfile.name;
-    renderAudiogram();
-    renderCustomEditor();
+    document.getElementById('newProfileName').value = pendingTestProfile.name;
+    var summary = document.getElementById('testResultSummary');
+    if (summary) {
+      summary.textContent = 'Left:  [' + pendingTestProfile.left.map(function(v){ return v >= NR_THRESHOLD ? 'NR' : v; }).join(', ') + ']\n' +
+                            'Right: [' + pendingTestProfile.right.map(function(v){ return v >= NR_THRESHOLD ? 'NR' : v; }).join(', ') + ']';
+      summary.style.whiteSpace = 'pre-line';
+    }
+    renderAudiogram(pendingTestProfile);
   }
 
   function saveCurrentTestProfile() {
+    if (!pendingTestProfile) return;
     var nameInput = document.getElementById('newProfileName').value.trim();
-    if (nameInput) currentProfile.name = nameInput;
+    currentProfile = {
+      id: pendingTestProfile.id,
+      name: nameInput || pendingTestProfile.name,
+      left: pendingTestProfile.left.slice(),
+      right: pendingTestProfile.right.slice()
+    };
+    pendingTestProfile = null;
     savedProfiles = savedProfiles.filter(function(p){ return isBuiltinProfile(p) || p.id !== currentProfile.id; });
     savedProfiles.push({ id: currentProfile.id, name: currentProfile.name, left: currentProfile.left.slice(), right: currentProfile.right.slice() });
     persistProfiles();
@@ -2077,6 +2087,7 @@ UNTESTED on real phones. Next if this works: own signaling
     customDraft = null;
     document.getElementById('activeProfileLabel').textContent = currentProfile.name;
     updateMediaSessionMetadata();
+    renderAudiogram();
     renderSavedProfiles();
     renderCustomEditor();
     document.getElementById('testCompleteCard').classList.add('hidden');
@@ -2096,7 +2107,8 @@ UNTESTED on real phones. Next if this works: own signaling
     return Number(v) >= NR_THRESHOLD ? 'NR' : (v + 'dB');
   }
 
-  function renderAudiogram() {
+  function renderAudiogram(profileOverride) {
+    var profile = profileOverride || currentProfile;
     var svg = document.getElementById('audiogramSvg');
     if (!svg) return;
     var padL = 42, padR = 20, padT = 18, padB = 28;
@@ -2117,9 +2129,9 @@ UNTESTED on real phones. Next if this works: own signaling
       html += '<text x="' + x + '" y="' + (padT + h + 16) + '" fill="#94a3b8" font-size="10" text-anchor="middle" font-family="monospace">' + FREQ_LABELS[i] + '</text>';
     });
 
-    var leftPts = currentProfile.left.map(function(db, i){ return xCoords[i] + ',' + (padT + (Math.min(MAX_DB_HL, db) / MAX_DB_HL) * h); }).join(' ');
+    var leftPts = profile.left.map(function(db, i){ return xCoords[i] + ',' + (padT + (Math.min(MAX_DB_HL, db) / MAX_DB_HL) * h); }).join(' ');
     html += '<polyline fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + leftPts + '" />';
-    currentProfile.left.forEach(function(db, i) {
+    profile.left.forEach(function(db, i) {
       var cy = padT + (Math.min(MAX_DB_HL, db) / MAX_DB_HL) * h;
       html += '<circle cx="' + xCoords[i] + '" cy="' + cy + '" r="5" fill="#38bdf8" />';
       if (db >= NR_THRESHOLD) {
@@ -2127,9 +2139,9 @@ UNTESTED on real phones. Next if this works: own signaling
       }
     });
 
-    var rightPts = currentProfile.right.map(function(db, i){ return xCoords[i] + ',' + (padT + (Math.min(MAX_DB_HL, db) / MAX_DB_HL) * h); }).join(' ');
+    var rightPts = profile.right.map(function(db, i){ return xCoords[i] + ',' + (padT + (Math.min(MAX_DB_HL, db) / MAX_DB_HL) * h); }).join(' ');
     html += '<polyline fill="none" stroke="#fb7185" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 3" points="' + rightPts + '" />';
-    currentProfile.right.forEach(function(db, i) {
+    profile.right.forEach(function(db, i) {
       var cy = padT + (Math.min(MAX_DB_HL, db) / MAX_DB_HL) * h;
       html += '<circle cx="' + xCoords[i] + '" cy="' + cy + '" r="5" fill="#0b1120" stroke="#fb7185" stroke-width="2.5" />';
       if (db >= NR_THRESHOLD) {
@@ -2141,8 +2153,8 @@ UNTESTED on real phones. Next if this works: own signaling
 
     var tbody = document.getElementById('eqTableBody');
     tbody.innerHTML = FREQUENCIES.map(function(freq, idx) {
-      var lLoss = currentProfile.left[idx];
-      var rLoss = currentProfile.right[idx];
+      var lLoss = profile.left[idx];
+      var rLoss = profile.right[idx];
       var lBoost = computeCompensationGain(lLoss, idx);
       var rBoost = computeCompensationGain(rLoss, idx);
       return '<tr>' +
@@ -2439,62 +2451,31 @@ UNTESTED on real phones. Next if this works: own signaling
   function remoteClearDisconnectTimer() {
     if (remoteDisconnectTimer) { clearTimeout(remoteDisconnectTimer); remoteDisconnectTimer = null; }
   }
-  // Opus fmtp munging: fullband 48kHz, 64kbps mono, no DTX chopping
-  // quiet consonants, in-band FEC on. Preserves other fmtp params.
-  function remoteMungeOpusSdp(sdp) {
-    try {
-      var params = {
-        'maxaveragebitrate': '64000',
-        'sprop-maxcapturerate': '48000',
-        'maxplaybackrate': '48000',
-        'stereo': '0',
-        'usedtx': '0',
-        'useinbandfec': '1'
-      };
-      var lines = String(sdp).split(/\r\n|\n/);
-      var opusPts = [];
-      lines.forEach(function(l) {
-        var m = l.match(/^a=rtpmap:(\d+)\s+opus\//i);
-        if (m) opusPts.push(m[1]);
-      });
-      if (!opusPts.length) return sdp;
-      opusPts.forEach(function(pt) {
-        var fmtpIdx = -1;
-        for (var i = 0; i < lines.length; i++) {
-          if (lines[i].indexOf('a=fmtp:' + pt + ' ') === 0) { fmtpIdx = i; break; }
-        }
-        var existing = {};
-        if (fmtpIdx >= 0) {
-          lines[fmtpIdx].slice(('a=fmtp:' + pt + ' ').length).split(';').forEach(function(kv) {
-            var eq = kv.indexOf('=');
-            if (eq > 0) existing[kv.slice(0, eq).trim()] = kv.slice(eq + 1).trim();
-            else if (kv.trim()) existing[kv.trim()] = null;
-          });
-        }
-        Object.keys(params).forEach(function(k) { existing[k] = params[k]; });
-        var parts = Object.keys(existing).map(function(k) {
-          return existing[k] === null ? k : k + '=' + existing[k];
-        });
-        var fmtpLine = 'a=fmtp:' + pt + ' ' + parts.join(';');
-        if (fmtpIdx >= 0) lines[fmtpIdx] = fmtpLine;
-        else {
-          for (var j = 0; j < lines.length; j++) {
-            if (lines[j].indexOf('a=rtpmap:' + pt + ' ') === 0) {
-              lines.splice(j + 1, 0, fmtpLine);
-              break;
-            }
-          }
-        }
-      });
-      return lines.join('\r\n') + '\r\n';
-    } catch (e) { return sdp; }
+  // Run 41b: SDP munging REMOVED. Run 39 manual pairing failed on a
+  // complete code; munged fmtp (plus a doubled trailing CRLF the old
+  // munger appended) is the prime suspect for setRemoteDescription
+  // rejection. Opus defaults are fine; reliability > tuning.
+  // SDP passes through byte-identical except line-ending normalization
+  // to CRLF with exactly one trailing CRLF (spec form).
+  function remoteNormalizeSdp(sdp) {
+    var t = String(sdp == null ? '' : sdp).replace(/\r\n|\r|\n/g, '\r\n');
+    t = t.replace(/(\r\n)+$/, '');
+    return t + '\r\n';
   }
-  async function remoteSetLocalMunged(pc, desc) {
-    try {
-      await pc.setLocalDescription({ type: desc.type, sdp: remoteMungeOpusSdp(desc.sdp) });
-    } catch (e) {
-      await pc.setLocalDescription(desc); // fall back unmunged
-    }
+  async function remoteSetLocal(pc, desc) {
+    await pc.setLocalDescription({ type: desc.type, sdp: remoteNormalizeSdp(desc.sdp) });
+  }
+  function remoteErrText(err) {
+    if (!err) return 'unknown error';
+    var t = (err.name ? err.name + ': ' : '') + (err.message || String(err));
+    return t.length > 180 ? t.slice(0, 180) + '…' : t;
+  }
+  function remoteValidateDesc(obj, expectType) {
+    if (!obj || typeof obj !== 'object') throw new Error('Code decoded but is not a session description');
+    if (obj.type !== expectType) throw new Error('Expected an ' + expectType + ' code, got "' + (obj.type || 'none') + '" — wrong code for this step?');
+    if (typeof obj.sdp !== 'string' || obj.sdp.indexOf('v=0') !== 0) throw new Error('Code has no valid SDP (missing v=0)');
+    obj.sdp = remoteNormalizeSdp(obj.sdp);
+    return obj;
   }
 
   function remoteSetStatus(msg) {
@@ -2520,7 +2501,14 @@ UNTESTED on real phones. Next if this works: own signaling
     return btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
   }
   function remoteDecode(text) {
-    return JSON.parse(decodeURIComponent(escape(atob(String(text).replace(/[\s\u200B-\u200D\uFEFF]/g, '')))));
+    var clean = String(text).replace(/[^A-Za-z0-9+/=]/g, '');
+    if (!clean) throw new Error('No code characters found in paste');
+    while (clean.length % 4) clean += '=';
+    var json;
+    try { json = decodeURIComponent(escape(atob(clean))); }
+    catch (e) { throw new Error('Code is not valid base64/UTF-8 (' + remoteErrText(e) + ')'); }
+    try { return JSON.parse(json); }
+    catch (e) { throw new Error('Code decoded but is not valid JSON (' + remoteErrText(e) + ')'); }
   }
   function remoteWaitIce(pc) {
     return new Promise(function(resolve) {
@@ -2704,7 +2692,7 @@ UNTESTED on real phones. Next if this works: own signaling
       var pc = remotePeer;
       remoteLocalStream.getTracks().forEach(function(t) { pc.addTrack(t, remoteLocalStream); });
       var offer = await pc.createOffer();
-      await remoteSetLocalMunged(pc, offer);
+      await remoteSetLocal(pc, offer);
       await remoteWaitIce(pc);
       var code = remoteRandomCode();
       remoteSessionId = code + '-' + Date.now().toString(36);
@@ -2717,15 +2705,15 @@ UNTESTED on real phones. Next if this works: own signaling
         if (kind !== 'answer' || sess !== session) return;
         if (remotePeer !== pc || pc.signalingState !== 'have-local-offer') return;
         try {
-          await pc.setRemoteDescription(new RTCSessionDescription(obj));
+          await pc.setRemoteDescription(new RTCSessionDescription(remoteValidateDesc(obj, 'answer')));
           remoteSetStatus('Other phone found. Connecting…');
-        } catch (e) { console.error(e); }
+        } catch (e) { console.error(e); remoteSetStatus('Answer from other phone failed: ' + remoteErrText(e)); }
       }, function() {
         if (!remoteConnected) remoteSetStatus('Could not reach the connecting service. Check internet (hotspot) and try again.');
       });
       remoteSetStatus('Room ' + code + ' is open. On the other phone, type this code and tap Connect.');
       await remotePublish(topic, 'offer', session,
-        { type: pc.localDescription.type, sdp: remoteMungeOpusSdp(pc.localDescription.sdp) });
+        { type: pc.localDescription.type, sdp: remoteNormalizeSdp(pc.localDescription.sdp) });
       remoteSignalTimer = setTimeout(function() {
         if (!remoteConnected && remotePeer === pc)
           remoteSetStatus('Still waiting. Check the other phone typed code ' + code + ' and has internet.');
@@ -2733,7 +2721,7 @@ UNTESTED on real phones. Next if this works: own signaling
     } catch (err) {
       console.error(err);
       if (remoteRole === 'mic') await stopForegroundServiceSafe();
-      remoteSetStatus('Could not start. Allow microphone permission and check internet, then try again.');
+      remoteSetStatus('Could not start: ' + remoteErrText(err) + ' — allow microphone permission and check internet.');
     }
   }
   async function remoteReceiverJoinRoom() {
@@ -2753,16 +2741,16 @@ UNTESTED on real phones. Next if this works: own signaling
         answered = true;
         try {
           remoteSessionId = sess;
-          await pc.setRemoteDescription(new RTCSessionDescription(obj));
+          await pc.setRemoteDescription(new RTCSessionDescription(remoteValidateDesc(obj, 'offer')));
           var answer = await pc.createAnswer();
-          await remoteSetLocalMunged(pc, answer);
+          await remoteSetLocal(pc, answer);
           await remoteWaitIce(pc);
           await remotePublish(topic, 'answer', sess,
-            { type: pc.localDescription.type, sdp: remoteMungeOpusSdp(pc.localDescription.sdp) });
+            { type: pc.localDescription.type, sdp: remoteNormalizeSdp(pc.localDescription.sdp) });
           remoteSetStatus('Mic phone found. Connecting…');
         } catch (e) {
           console.error(e);
-          remoteSetStatus('Connection failed. Tap Disconnect, then try again.');
+          remoteSetStatus('Connection failed: ' + remoteErrText(e) + ' — tap Disconnect, then try again.');
         }
       }, function() {
         if (!answered) remoteSetStatus('Could not reach the connecting service. Check internet (hotspot) and try again.');
@@ -2773,7 +2761,7 @@ UNTESTED on real phones. Next if this works: own signaling
       }, 60000);
     } catch (err) {
       console.error(err);
-      remoteSetStatus('Could not connect. Check internet, then try again.');
+      remoteSetStatus('Could not connect: ' + remoteErrText(err) + ' — check internet, then try again.');
     }
   }
   async function remoteMicMakeOffer() {
@@ -2792,16 +2780,16 @@ UNTESTED on real phones. Next if this works: own signaling
       remotePeer = remoteNewPeer();
       remoteLocalStream.getTracks().forEach(function(t) { remotePeer.addTrack(t, remoteLocalStream); });
       var offer = await remotePeer.createOffer();
-      await remoteSetLocalMunged(remotePeer, offer);
+      await remoteSetLocal(remotePeer, offer);
       remoteSetStatus('Making pairing code…');
       await remoteWaitIce(remotePeer);
       document.getElementById('remoteOfferCode').value =
-        remoteEncode({ type: remotePeer.localDescription.type, sdp: remoteMungeOpusSdp(remotePeer.localDescription.sdp) });
+        remoteEncode({ type: remotePeer.localDescription.type, sdp: remoteNormalizeSdp(remotePeer.localDescription.sdp) });
       remoteSetStatus('Code ready. Copy it and send it to the receiving phone.');
     } catch (err) {
       console.error(err);
       if (remoteRole === 'mic') await stopForegroundServiceSafe();
-      remoteSetStatus('Could not start the mic. Allow microphone permission, then try again.');
+      remoteSetStatus('Could not start the mic: ' + remoteErrText(err) + ' — allow microphone permission, then try again.');
     }
   }
   async function remoteMicAcceptAnswer() {
@@ -2813,12 +2801,12 @@ UNTESTED on real phones. Next if this works: own signaling
       }
       var text = document.getElementById('remoteAnswerPaste').value;
       if (!text.trim()) { remoteSetStatus('Paste the answer code first.'); return; }
-      var answer = remoteDecode(text);
+      var answer = remoteValidateDesc(remoteDecode(text), 'answer');
       await remotePeer.setRemoteDescription(new RTCSessionDescription(answer));
       remoteSetStatus('Connecting… keep both phones on the same Wi-Fi.');
     } catch (err) {
       console.error(err);
-      remoteSetStatus('That answer code did not work. Check it copied completely.');
+      remoteSetStatus('That answer code did not work: ' + remoteErrText(err));
     }
   }
   async function remoteReceiverMakeAnswer() {
@@ -2838,18 +2826,18 @@ UNTESTED on real phones. Next if this works: own signaling
         if (useBtn && remoteConnected) useBtn.disabled = false;
         if (remoteConnected) remoteSetStatus('Connected. Tap "Use Remote Mic & Start" to listen.');
       });
-      var offer = remoteDecode(text);
+      var offer = remoteValidateDesc(remoteDecode(text), 'offer');
       await remotePeer.setRemoteDescription(new RTCSessionDescription(offer));
       var answer = await remotePeer.createAnswer();
-      await remoteSetLocalMunged(remotePeer, answer);
+      await remoteSetLocal(remotePeer, answer);
       remoteSetStatus('Making answer code…');
       await remoteWaitIce(remotePeer);
       document.getElementById('remoteAnswerCode').value =
-        remoteEncode({ type: remotePeer.localDescription.type, sdp: remoteMungeOpusSdp(remotePeer.localDescription.sdp) });
+        remoteEncode({ type: remotePeer.localDescription.type, sdp: remoteNormalizeSdp(remotePeer.localDescription.sdp) });
       remoteSetStatus('Answer ready. Copy it and send it back to the mic phone.');
     } catch (err) {
       console.error(err);
-      remoteSetStatus('That code did not work. Check it copied completely.');
+      remoteSetStatus('That code did not work: ' + remoteErrText(err));
     }
   }
   async function remoteUseRemoteMic() {
