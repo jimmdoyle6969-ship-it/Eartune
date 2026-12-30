@@ -1185,16 +1185,67 @@ UNTESTED on real phones. Next if this works: own signaling
     }, 2500);
   }
 
-  // Run 42: headset disconnect kill-switch (native ACTION_AUDIO_BECOMING_NOISY).
-  // Full stop — user restarts manually. stopAudioEngine clears
+  // Run 43: headset disconnect kill-switch, layered (run 42 single
+  // broadcast failed on all three test phones). Layers: native
+  // BECOMING_NOISY (exported) + native AudioDeviceCallback + this JS
+  // watchdog polling the bridge while the engine runs. Any layer firing
+  // ducks output gain to zero instantly, then full-stops. Full stop —
+  // user restarts manually; stopAudioEngine clears
   // userWantsEngineActive/isInterruptedByCall/recovery timer/FGS, so no
   // auto-resume path can restart onto phone speakers.
+  var headsetWatchdogTimer = null;
+  var headsetWatchdogArmed = false; // external audio seen since engine start
+
+  function duckOutputNow() {
+    // Kill squeal in milliseconds, before async teardown completes.
+    try {
+      if (outputTrimNode && audioCtx) {
+        outputTrimNode.gain.cancelScheduledValues(audioCtx.currentTime);
+        outputTrimNode.gain.setValueAtTime(0, audioCtx.currentTime);
+      }
+      if (preAmpGainNode && audioCtx) {
+        preAmpGainNode.gain.cancelScheduledValues(audioCtx.currentTime);
+        preAmpGainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+      }
+    } catch (e) {}
+  }
+
   async function onHeadsetDisconnected() {
     // Don't kill Remote Mic sender phone if it's just acting as a mic
     if (typeof remoteRole !== 'undefined' && remoteRole === 'mic' && remotePeer) return;
+    duckOutputNow();
     isInterruptedByCall = false;
+    stopHeadsetWatchdog();
     await stopAudioEngine();
     await stopForegroundServiceSafe();
+  }
+  // Guarantee native fireJs can reach it regardless of script scoping.
+  window.onHeadsetDisconnected = onHeadsetDisconnected;
+
+  function startHeadsetWatchdog() {
+    stopHeadsetWatchdog();
+    // Arm only if external audio is present now or appears later, so
+    // deliberate speaker-only starts aren't instantly killed; once
+    // headphones have been in the loop, losing them is a hard stop.
+    headsetWatchdogArmed = canAutoResumeSafely() &&
+      !!(window.EarTuneNative && EarTuneNative.isExternalAudioConnected);
+    headsetWatchdogTimer = setInterval(function() {
+      if (!isEngineRunning) { stopHeadsetWatchdog(); return; }
+      if (typeof remoteRole !== 'undefined' && remoteRole === 'mic' && remotePeer) return;
+      if (!(window.EarTuneNative && EarTuneNative.isExternalAudioConnected)) return;
+      var external = false;
+      try { external = !!EarTuneNative.isExternalAudioConnected(); } catch (e) { return; }
+      if (external) { headsetWatchdogArmed = true; return; }
+      if (headsetWatchdogArmed) onHeadsetDisconnected();
+    }, 1000);
+  }
+
+  function stopHeadsetWatchdog() {
+    if (headsetWatchdogTimer) {
+      clearInterval(headsetWatchdogTimer);
+      headsetWatchdogTimer = null;
+    }
+    headsetWatchdogArmed = false;
   }
 
   function canAutoResumeSafely() {
@@ -1714,6 +1765,7 @@ UNTESTED on real phones. Next if this works: own signaling
       }
       updateDSPParameters();
       updatePowerUI(true);
+      startHeadsetWatchdog();
       drawVisualizer();
     } catch (err) {
       if (myGeneration !== engineGeneration) return;
@@ -1734,6 +1786,7 @@ UNTESTED on real phones. Next if this works: own signaling
     engineGeneration++;
     userWantsEngineActive = false;
     isInterruptedByCall = false;
+    stopHeadsetWatchdog();
     if (callRecoveryTimer) {
       clearInterval(callRecoveryTimer);
       callRecoveryTimer = null;
