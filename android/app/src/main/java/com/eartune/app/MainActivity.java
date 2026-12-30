@@ -1,9 +1,12 @@
 package com.eartune.app;
 
 import android.Manifest;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -26,6 +29,9 @@ public class MainActivity extends BridgeActivity {
     // Live instance, so the tile/widget can toggle the engine in place
     // without bringing the app to the foreground.
     private static volatile MainActivity instance = null;
+
+    // Run 42: headset disconnect kill-switch receiver.
+    private BroadcastReceiver audioDisconnectReceiver;
 
     /**
      * Toggle Live Assist without opening the app UI.
@@ -50,11 +56,16 @@ public class MainActivity extends BridgeActivity {
         try {
             getBridge().getWebView().addJavascriptInterface(new EarTuneBridge(), "EarTuneNative");
         } catch (Exception ignored) {}
+        registerAudioSafetyReceivers();
         handleEarTuneIntent(getIntent());
     }
 
     @Override
     public void onDestroy() {
+        if (audioDisconnectReceiver != null) {
+            try { unregisterReceiver(audioDisconnectReceiver); } catch (Exception ignored) {}
+            audioDisconnectReceiver = null;
+        }
         if (instance == this) instance = null;
         pageReady = false;
         super.onDestroy();
@@ -93,6 +104,53 @@ public class MainActivity extends BridgeActivity {
         } catch (Exception ignored) {}
     }
 
+    // Run 42: if earbuds/headphones disconnect and audio would reroute to
+    // the phone speaker, hard-stop Live Assist in JS before feedback squeal.
+    // ACTION_AUDIO_BECOMING_NOISY needs no permission; zero battery cost.
+    private void registerAudioSafetyReceivers() {
+        if (audioDisconnectReceiver != null) return;
+        audioDisconnectReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) {
+                    // Only hard-stop if no other external headset/earbuds remain
+                    if (!isExternalAudioConnectedInternal()) {
+                        fireJs("if (typeof onHeadsetDisconnected === 'function') { onHeadsetDisconnected(); }");
+                    }
+                }
+            }
+        };
+        IntentFilter filter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+        ContextCompat.registerReceiver(this, audioDisconnectReceiver, filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    private boolean isExternalAudioConnectedInternal() {
+        try {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return false;
+            AudioDeviceInfo[] outputs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
+            for (AudioDeviceInfo device : outputs) {
+                int type = device.getType();
+                if (type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                    type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                    type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                    type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                    type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES) {
+                    return true;
+                }
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private void fireJs(String script) {
+        try {
+            getBridge().getWebView().post(() ->
+                getBridge().getWebView().evaluateJavascript(script, null));
+        } catch (Exception ignored) {}
+    }
+
     public class EarTuneBridge {
         @JavascriptInterface
         public void setMediaVolumePercent(int percent) {
@@ -115,6 +173,12 @@ public class MainActivity extends BridgeActivity {
             } catch (Exception e) {
                 return -1;
             }
+        }
+
+        /** Run 42: JS auto-resume checks this so it never restarts onto speakers. */
+        @JavascriptInterface
+        public boolean isExternalAudioConnected() {
+            return isExternalAudioConnectedInternal();
         }
 
         /** Engine reports its real state so tile/widget never lie. */
