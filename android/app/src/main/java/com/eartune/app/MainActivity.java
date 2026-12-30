@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Build;
@@ -30,8 +31,9 @@ public class MainActivity extends BridgeActivity {
     // without bringing the app to the foreground.
     private static volatile MainActivity instance = null;
 
-    // Run 42: headset disconnect kill-switch receiver.
+    // Run 42/43: headset disconnect kill-switch receiver + device callback.
     private BroadcastReceiver audioDisconnectReceiver;
+    private AudioDeviceCallback audioDeviceCallback;
 
     /**
      * Toggle Live Assist without opening the app UI.
@@ -57,6 +59,7 @@ public class MainActivity extends BridgeActivity {
             getBridge().getWebView().addJavascriptInterface(new EarTuneBridge(), "EarTuneNative");
         } catch (Exception ignored) {}
         registerAudioSafetyReceivers();
+        registerAudioDeviceCallback();
         handleEarTuneIntent(getIntent());
     }
 
@@ -65,6 +68,13 @@ public class MainActivity extends BridgeActivity {
         if (audioDisconnectReceiver != null) {
             try { unregisterReceiver(audioDisconnectReceiver); } catch (Exception ignored) {}
             audioDisconnectReceiver = null;
+        }
+        if (audioDeviceCallback != null) {
+            try {
+                AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                if (am != null) am.unregisterAudioDeviceCallback(audioDeviceCallback);
+            } catch (Exception ignored) {}
+            audioDeviceCallback = null;
         }
         if (instance == this) instance = null;
         pageReady = false;
@@ -104,25 +114,79 @@ public class MainActivity extends BridgeActivity {
         } catch (Exception ignored) {}
     }
 
-    // Run 42: if earbuds/headphones disconnect and audio would reroute to
-    // the phone speaker, hard-stop Live Assist in JS before feedback squeal.
-    // ACTION_AUDIO_BECOMING_NOISY needs no permission; zero battery cost.
+    // Run 43: layered headset-disconnect kill-switch. Run 42's single
+    // receiver failed on all three test phones. Likely causes, all fixed:
+    // (1) RECEIVER_NOT_EXPORTED can block this system broadcast on
+    //     Android 13/14+ (not exempt) -> register EXPORTED. Spoofing risk
+    //     is only that another app could stop EarTune; acceptable.
+    // (2) Race: getDevices() may still list the dying Bluetooth device
+    //     at broadcast time, so the external check passed and nothing
+    //     fired, with no recheck -> BECOMING_NOISY now fires JS
+    //     unconditionally (it means audio rerouted to speaker; stopping
+    //     is the safe direction even on a wired->Bluetooth switch), and
+    //     delayed rechecks cover the device-callback path.
+    // (3) Broadcast may not fire at all for WebView audio -> independent
+    //     AudioDeviceCallback layer below + JS watchdog polling bridge.
     private void registerAudioSafetyReceivers() {
         if (audioDisconnectReceiver != null) return;
         audioDisconnectReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
                 if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) {
-                    // Only hard-stop if no other external headset/earbuds remain
-                    if (!isExternalAudioConnectedInternal()) {
-                        fireJs("if (typeof onHeadsetDisconnected === 'function') { onHeadsetDisconnected(); }");
-                    }
+                    fireHeadsetDisconnected();
                 }
             }
         };
         IntentFilter filter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
         ContextCompat.registerReceiver(this, audioDisconnectReceiver, filter,
-                ContextCompat.RECEIVER_NOT_EXPORTED);
+                ContextCompat.RECEIVER_EXPORTED);
+    }
+
+    // OS hardware event: fires when an audio device is removed, no
+    // broadcast/export/permission issues. Only stop if no external
+    // output remains, with delayed rechecks for the dying-device race.
+    private void registerAudioDeviceCallback() {
+        if (audioDeviceCallback != null) return;
+        try {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            audioDeviceCallback = new AudioDeviceCallback() {
+                @Override
+                public void onAudioDevicesRemoved(AudioDeviceInfo[] removedDevices) {
+                    boolean removedExternal = false;
+                    for (AudioDeviceInfo d : removedDevices) {
+                        if (isExternalType(d.getType())) removedExternal = true;
+                    }
+                    if (!removedExternal) return;
+                    if (!isExternalAudioConnectedInternal()) {
+                        fireHeadsetDisconnected();
+                    } else {
+                        // Dying device may still be listed; recheck.
+                        Handler h = new Handler(Looper.getMainLooper());
+                        h.postDelayed(() -> {
+                            if (!isExternalAudioConnectedInternal()) fireHeadsetDisconnected();
+                        }, 600);
+                        h.postDelayed(() -> {
+                            if (!isExternalAudioConnectedInternal()) fireHeadsetDisconnected();
+                        }, 1600);
+                    }
+                }
+            };
+            am.registerAudioDeviceCallback(audioDeviceCallback,
+                    new Handler(Looper.getMainLooper()));
+        } catch (Exception ignored) {}
+    }
+
+    private boolean isExternalType(int type) {
+        return type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+            type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+            type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+            type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+            type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES;
+    }
+
+    private void fireHeadsetDisconnected() {
+        fireJs("if (typeof window.onHeadsetDisconnected === 'function') { window.onHeadsetDisconnected(); }");
     }
 
     private boolean isExternalAudioConnectedInternal() {
@@ -132,11 +196,7 @@ public class MainActivity extends BridgeActivity {
             AudioDeviceInfo[] outputs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
             for (AudioDeviceInfo device : outputs) {
                 int type = device.getType();
-                if (type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
-                    type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-                    type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
-                    type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
-                    type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES) {
+                if (isExternalType(type)) {
                     return true;
                 }
             }
@@ -146,8 +206,14 @@ public class MainActivity extends BridgeActivity {
 
     private void fireJs(String script) {
         try {
-            getBridge().getWebView().post(() ->
-                getBridge().getWebView().evaluateJavascript(script, null));
+            if (getBridge() == null || getBridge().getWebView() == null) return;
+            getBridge().getWebView().post(() -> {
+                try {
+                    if (getBridge() != null && getBridge().getWebView() != null) {
+                        getBridge().getWebView().evaluateJavascript(script, null);
+                    }
+                } catch (Exception ignored) {}
+            });
         } catch (Exception ignored) {}
     }
 
