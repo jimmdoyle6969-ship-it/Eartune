@@ -1185,8 +1185,33 @@ UNTESTED on real phones. Next if this works: own signaling
     }, 2500);
   }
 
+  // Run 42: headset disconnect kill-switch (native ACTION_AUDIO_BECOMING_NOISY).
+  // Full stop — user restarts manually. stopAudioEngine clears
+  // userWantsEngineActive/isInterruptedByCall/recovery timer/FGS, so no
+  // auto-resume path can restart onto phone speakers.
+  async function onHeadsetDisconnected() {
+    // Don't kill Remote Mic sender phone if it's just acting as a mic
+    if (typeof remoteRole !== 'undefined' && remoteRole === 'mic' && remotePeer) return;
+    isInterruptedByCall = false;
+    await stopAudioEngine();
+    await stopForegroundServiceSafe();
+  }
+
+  function canAutoResumeSafely() {
+    if (window.EarTuneNative && typeof window.EarTuneNative.isExternalAudioConnected === 'function') {
+      return !!window.EarTuneNative.isExternalAudioConnected();
+    }
+    return true; // fallback for browser testing
+  }
+
   async function attemptResumeAfterCall() {
     if (!userWantsEngineActive || !isInterruptedByCall || isAttemptingResume) return;
+    // Run 42: never auto-resume onto phone speakers. Full stop (not just
+    // clearing the flag) so UI/FGS don't sit stuck in PAUSED (CALL).
+    if (!canAutoResumeSafely()) {
+      await stopAudioEngine();
+      return;
+    }
     isAttemptingResume = true;
     try {
       await startAudioEngine(true);
